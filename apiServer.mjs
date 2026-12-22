@@ -1,6 +1,8 @@
 // Starts the server: reads the command line flags, then listens. The app itself is built in app.mjs.
+import fs from 'fs';
 import process from 'process';
 import { createApp } from './app.mjs';
+import { dbFile } from './repository.mjs';
 
 const port = 3008;
 
@@ -24,6 +26,12 @@ args.forEach((arg, index) => {
     }
   }
 });
+
+// Every route needs the database, so stop now with instructions instead of failing on each request.
+if (!fs.existsSync(dbFile)) {
+  console.error(`\nCan't find the database (${dbFile}). To create it, run:\n\n  npm run load-db\n\nThen start the server again.\n`);
+  process.exit(1);
+}
 
 createApp({ skipAuth, delay }).listen(port, () => {
   console.log(`API Server is running on port ${port}.`)

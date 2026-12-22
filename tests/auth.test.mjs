@@ -124,6 +124,21 @@ test('sending our own masked response back keeps the real password and card numb
   assert.deepEqual(getUser(1), { ...before, first: 'Changed' });
 });
 
+// Hashing a password takes a while. Changes made by other requests in the meantime must not be lost.
+for (const [route, options] of [
+  ['POST /register', { body: newUser }],
+  ['PATCH /account/1', { body: { password: 'changed' } }],
+]) {
+  test(`${route} does not undo a change made while it is hashing`, async (t) => {
+    const api = await startApi(t, { skipAuth: true });
+    const slow = api(route, options);
+    await new Promise(resolve => setTimeout(resolve, 15)); // Let hashing start
+    await api('PATCH /menuItems/1', { body: { price: 99 } });
+    assert.equal((await slow).status, 200);
+    assert.equal(readDb().menuItems[0].price, 99);
+  });
+}
+
 // Known bugs. Each describes the correct behavior; remove "todo" once it's fixed.
 
 test('register ignores an id sent by the client', { todo: 'the client can take over an existing id' }, async (t) => {

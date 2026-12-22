@@ -92,7 +92,7 @@ if (!user) return null;
 
 ## Async/Await vs Callbacks
 
-- This codebase uses **callbacks** (legacy json-server style)
+- This codebase uses **callbacks**
 - When adding new code, match existing patterns
 - For new standalone modules, async/await is acceptable
 

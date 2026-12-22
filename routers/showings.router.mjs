@@ -1,7 +1,7 @@
 import { readDatabase, saveDatabase } from '../repository.mjs';
 
 export const showingsRouter = (app) => {
-  // Remember, plain old showings routes for all verbs are satisfied by json-server itself
+  // Remember, plain old showings routes for all verbs are in resources.router.mjs
   app.get('/showings/:showing_id/reservations', getReservationsForAShowingRoute);
   app.get('/showings/:film_id/:date', getShowingsForAFilmIdAndDate);
 }

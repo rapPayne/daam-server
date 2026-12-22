@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { once } from 'node:events';
 import { startApi, resetDb } from './helper.mjs';
 
@@ -55,3 +57,13 @@ for (const [flags, status] of [[[], 403], [['--skipAuth'], 200], [['-s', '-d', '
     assert.equal((await fetch(`${url}/orders`)).status, status);
   });
 }
+
+test('apiServer.mjs without a database stops and says how to create one', () => {
+  const file = fileURLToPath(new URL('../apiServer.mjs', import.meta.url));
+  // In a separate process because it exits
+  const { status, stderr } = spawnSync(process.execPath, [file], {
+    env: { ...process.env, DB_FILE: 'missing.json' }, encoding: 'utf8', timeout: 5000,
+  });
+  assert.equal(status, 1);
+  assert.match(stderr, /npm run load-db/);
+});

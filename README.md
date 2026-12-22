@@ -330,9 +330,9 @@ If port 3008 is already in use:
 lsof -ti:3008 | xargs kill
 ```
 
-### Database Corruption
+### Missing or Corrupted Database
 
-If the database becomes corrupted, regenerate it from seed data:
+If the server can't find `database.json`, or it becomes corrupted, regenerate it from seed data:
 ```bash
 npm run load-db
 ```
@@ -377,7 +377,6 @@ This is an **educational/training project** with intentionally simplified securi
 ### Technology Stack
 
 Built with:
-- [json-server](https://github.com/typicode/json-server) - REST API framework
 - [Express.js](https://expressjs.com/) - Web framework
 - [jsonwebtoken](https://www.npmjs.com/package/jsonwebtoken) - JWT authentication
 - Node.js v18.11+

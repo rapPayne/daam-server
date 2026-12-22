@@ -2,15 +2,13 @@
 
 ## System Overview
 
-DAAM Server is a RESTful API server built on top of json-server, providing a mock backend for restaurant ordering and movie ticket reservation applications.
+DAAM Server is a RESTful API server built on Express, providing a mock backend for restaurant ordering and movie ticket reservation applications.
 
 ## Technology Stack
 
 ### Core
 - **Node.js**: v18.11+ (ES Modules)
-- **json-server**: v0.17.0 - Provides REST API scaffolding
-- **Express.js**: (via json-server) - Web framework
-- **lowdb**: (via json-server) - JSON file database
+- **Express.js**: v4 - Web framework
 
 ### Authentication & Security
 - **jsonwebtoken**: v9.0.1 - JWT token generation and validation
@@ -18,7 +16,6 @@ DAAM Server is a RESTful API server built on top of json-server, providing a moc
 
 ### Middleware
 - **cors**: v2.8.5 - Cross-origin resource sharing
-- **body-parser**: (via json-server) - Request body parsing
 
 ### Development
 - **@faker-js/faker**: v9.7.0 - Mock data generation
@@ -40,7 +37,7 @@ The server uses Express middleware for cross-cutting concerns:
 
 Middleware execution order (in `app.mjs`):
 ```
-cors → urlRewrite → bodyParser → logging → delay? → defaults → cookieParser → auth
+cors → urlRewrite → bodyParser → logging → delay? → static → noCache → cookieParser → auth
 ```
 
 ### Router Pattern
@@ -50,6 +47,7 @@ Custom routers handle specific domain logic:
 - `orderRouter` - Food order management
 - `reservationsRouter` - Movie ticket reservations
 - `showingsRouter` - Movie showing information
+- `resourcesRouter` - Plain list/get/create/update/delete routes for every collection
 
 ### Repository Pattern
 
@@ -95,8 +93,8 @@ Server started with --skipAuth
 
 ### Physical Storage
 - Single JSON file: `database.json`
-- In-memory updates via lowdb
-- Atomic writes on save
+- Read on every request and saved after every change, by `repository.mjs`
+- Never `await` between `readDatabase()` and `saveDatabase()`, or other requests' changes are lost
 
 ### Collections
 - `users` - User accounts, authentication, profiles

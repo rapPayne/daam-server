@@ -7,7 +7,6 @@ import bcrypt from 'bcrypt';
 // Set before importing the app, because repository.mjs reads DB_FILE on import.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'daam-test-'));
 const dbFile = process.env.DB_FILE = path.join(dir, 'database.json');
-process.env.NODE_ENV = 'test'; // Turns off json-server's request log
 process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
 console.log = console.warn = () => { }; // Keep test output readable
 
@@ -59,7 +58,7 @@ export const ids = (records) => records.map(r => r.id);
  * "as" logs in first. "headers" adds request headers.
  */
 export async function startApi(t, options) {
-  resetDb(); // Before createApp, because json-server loads the file only once
+  resetDb();
   const server = createApp(options).listen(0); // 0 = any free port
   await new Promise(resolve => server.once('listening', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });

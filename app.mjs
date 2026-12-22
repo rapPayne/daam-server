@@ -1,42 +1,47 @@
 // Builds the app without starting it, so tests can import it without opening a port.
-import jsonServer from 'json-server';
+import express from 'express';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
-import { dbFile } from './repository.mjs';
 import { loggingMiddleware } from './middlewares/logging-middleware.mjs';
 import { authRouter } from './middlewares/authentication-middleware.mjs';
 import { orderRouter } from './routers/order.router.mjs';
 import { showingsRouter } from './routers/showings.router.mjs';
 import { reservationsRouter } from './routers/reservations.router.mjs';
+import { resourcesRouter } from './routers/resources.router.mjs';
 import { delayMiddleware } from './middlewares/delay-middleware.mjs';
 
 // Options are parameters, not command line flags, so each test can choose its own.
 export function createApp({ skipAuth = false, delay = 0 } = {}) {
-  const app = jsonServer.create()
+  const app = express();
   app.skipAuth = skipAuth; // authRouter copies this to req.skipAuth
-
-  // TODO: json-server keeps its own in-memory copy of this file, so its writes can erase changes made by saveDatabase().
-  // TODO: Some labs use json-server's query features (_sort, _page, q, _expand...). Check them if we replace it.
-  const router = jsonServer.router(dbFile)
-  const middlewares = jsonServer.defaults(); // noCors b/c cookies aren't written when CORS is set to '*'
+  app.set('json spaces', 2); // Indent JSON so it's easy to read
 
   // Order matters from here down.
-  //app.use(cors({ origin: 'http://localhost:4200', credentials: true }));
-  app.use(cors({ origin: '*' }));
-  app.use(jsonServer.rewriter({ "/api/*": "/$1" }));
+  app.use(cors({ origin: true, credentials: true })); // Any site may call us, with or without cookies
+  app.use((req, res, next) => {
+    req.url = req.url.replace(/^\/api\//, '/'); // Makes the /api prefix optional
+    next();
+  });
 
-  app.use(jsonServer.bodyParser)
+  app.use(express.json({ limit: '10mb' }));
+  app.use(express.urlencoded({ extended: false })); // For plain HTML forms
   app.use(loggingMiddleware)
   if (delay > 0) app.use(delayMiddleware(delay))
-  app.use(middlewares)
+  app.use(express.static('public'));
+  app.use((req, res, next) => {
+    res.set({ 'Cache-Control': 'no-cache', Pragma: 'no-cache', Expires: '-1' }); // Always show current data
+    next();
+  });
   app.use(cookieParser());
 
   authRouter(app);         // Before the other routers because it sets req.user
   orderRouter(app);        // For food ordering
   reservationsRouter(app); // For ticket ordering
   showingsRouter(app);
+  // TODO: Some labs use query features we don't support (_sort, _page, q, _expand, filtering...). Add them if they're needed.
+  resourcesRouter(app);    // Last, so it only handles what the others don't
 
-  app.use(router); // Last, so json-server only handles what our routes don't
+  app.use((req, res) => res.status(404).json({})); // Nothing matched
 
   return app;
 }

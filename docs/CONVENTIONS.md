@@ -15,6 +15,7 @@ daam-server/
 ├── routers/                   # Route handlers
 │   ├── order.router.mjs
 │   ├── reservations.router.mjs
+│   ├── resources.router.mjs
 │   └── showings.router.mjs
 ├── unit_tests/                # API tests (Bruno format)
 ├── apiServer.mjs              # Entry point: parses flags, starts the server

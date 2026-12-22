@@ -99,6 +99,10 @@ export function authRouter(app) {
       res.status(400).send("Password must be text");
       return;
     }
+    // Hash before reading the database. Nothing may "await" between reading and saving, or we'd
+    // overwrite changes that other requests made while we waited.
+    const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
+
     const db = readDatabase();
     const { users } = db;
 
@@ -119,9 +123,6 @@ export function authRouter(app) {
       res.status(400).send(`${phone} already exists. Login or register with a different phone.`);
       return;
     }
-
-    // Hash password before storing
-    const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
     user = { id: getNextUserId(users), ...newUser, password: hashedPassword, adminUser: false, isServer: false };
 
@@ -157,6 +158,11 @@ export function authRouter(app) {
       return;
     }
 
+    // Only hash a real new password, not a missing one or our own mask.
+    // Do it before reading the database, for the same reason as in /register.
+    const hasNewPassword = updatedUser.password !== undefined && !isMaskedPassword(updatedUser.password);
+    const newHash = hasNewPassword ? await bcrypt.hash(updatedUser.password, SALT_ROUNDS) : undefined;
+
     const db = readDatabase();
 
     let oldUser = db.users.find(u => u.id === userId);
@@ -164,11 +170,6 @@ export function authRouter(app) {
       res.status(400).send(`User ${userId} doesn't exist. Try again with your user id`);
       return;
     }
-
-    // Hash password before storing. Keep the old one if no new one was sent, or if it's just our mask.
-    const hashedPassword = updatedUser.password === undefined || isMaskedPassword(updatedUser.password)
-      ? oldUser.password
-      : await bcrypt.hash(updatedUser.password, SALT_ROUNDS);
 
     // The card number can arrive in any of three places. A masked one counts as not sent.
     const sentPan = updatedUser.pan ?? updatedUser.creditCard?.pan ?? updatedUser.credit_card?.pan;
@@ -178,7 +179,7 @@ export function authRouter(app) {
     let newUser = {
       ...oldUser,
       username: updatedUser.username ?? oldUser.username, //TODO: Make sure username isn't already taken
-      password: hashedPassword,
+      password: newHash ?? oldUser.password,
       email: updatedUser.email ?? oldUser.email, //TODO: Make sure email isn't already taken
       phone: updatedUser.phone ?? oldUser.phone, //TODO: Make sure phone isn't already taken
       first: updatedUser.first ?? oldUser.first,

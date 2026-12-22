@@ -31,10 +31,10 @@ DAAM Server is a RESTful API server for a restaurant ordering application. It pr
 ## Technology Stack
 
 - **Runtime**: Node.js >= 18.11
-- **Framework**: json-server (Express-based)
+- **Framework**: Express 4
 - **Authentication**: JWT (jsonwebtoken)
 - **Module System**: ES Modules (.mjs files)
-- **Database**: JSON file-based (lowdb via json-server)
+- **Database**: JSON file, read and saved by `repository.mjs`
 - **Dev Dependencies**: @faker-js/faker, chance (for test data generation)
 
 ## Key Files and Directories
@@ -44,7 +44,7 @@ DAAM Server is a RESTful API server for a restaurant ordering application. It pr
 - `database.json` - JSON database (DO NOT edit directly in code)
 - `reloadDatabase.mjs` - Database initialization script
 - `middlewares/` - Custom middleware (auth, logging, delay)
-- `routers/` - Route handlers (orders, reservations, showings)
+- `routers/` - Route handlers (orders, reservations, showings, and plain resources)
 - `initial_data/` - Seed data files
 - `public/` - Static assets
 - `unit_tests/` - Bruno API tests
