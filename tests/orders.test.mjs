@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { startApi, readDb, ids } from './helper.mjs';
+
+test('GET /orders returns your own orders, or all for staff', async (t) => {
+  const api = await startApi(t);
+  assert.equal((await api('GET /orders')).status, 403);
+  assert.deepEqual(ids((await api('GET /orders', { as: 'me' })).body), [1, 3]);
+  assert.deepEqual(ids((await api('GET /orders', { as: 'server1' })).body), [1, 2, 3]);
+  assert.deepEqual(ids((await api('GET /orders', { as: 'admin' })).body), [1, 2, 3]);
+});
+
+test('GET /orders/current leaves out completed orders', async (t) => {
+  const api = await startApi(t);
+  assert.equal((await api('GET /orders/current')).status, 403);
+  assert.deepEqual(ids((await api('GET /orders/current', { as: 'me' })).body), [1]);
+  assert.deepEqual(ids((await api('GET /orders/current', { as: 'server1' })).body), [1, 2]);
+  assert.deepEqual(ids((await api('GET /orders/current', { as: 'admin' })).body), [1, 2]);
+});
+
+test('GET /orders/:id is for the owner and staff', async (t) => {
+  const api = await startApi(t);
+  assert.equal((await api('GET /orders/1')).status, 403);
+  assert.equal((await api('GET /orders/1', { as: 'other' })).status, 403);
+  assert.equal((await api('GET /orders/99', { as: 'me' })).status, 404);
+  for (const as of ['me', 'server1', 'admin'])
+    assert.equal((await api('GET /orders/1', { as })).status, 200);
+});
+
+test('GET /orders/:id adds menu item details and keeps the order item id', async (t) => {
+  const api = await startApi(t);
+  const { body } = await api('GET /orders/1', { as: 'me' });
+  assert.deepEqual(body.items, [{ id: 7, itemId: 1, price: 10, notes: 'No onions', name: 'Burger', category: 'entrees' }]);
+});
+
+test('skipAuth shows every order', async (t) => {
+  const api = await startApi(t, { skipAuth: true });
+  assert.deepEqual(ids((await api('GET /orders')).body), [1, 2, 3]);
+  assert.deepEqual(ids((await api('GET /orders/current')).body), [1, 2]);
+  assert.equal((await api('GET /orders/2')).status, 200);
+});
+
+test('order routes mask card numbers', async (t) => {
+  const api = await startApi(t);
+  const masked = '**** **** **** 1234';
+  assert.equal((await api('GET /orders', { as: 'me' })).body[0].creditCard.pan, masked);
+  assert.equal((await api('GET /orders/current', { as: 'me' })).body[0].creditCard.pan, masked);
+  assert.equal((await api('GET /orders/1', { as: 'me' })).body.creditCard.pan, masked);
+});
+
+test('POST /placeOrder saves the order with tax and without the CVV', async (t) => {
+  const api = await startApi(t);
+  const items = [{ id: 1, itemId: 1, name: 'Burger', price: 10, notes: 'Rare', firstName: 'Jo' }, { id: 2, itemId: 2, name: 'Pie', price: 5 }];
+  const res = await api('POST /placeOrder', {
+    as: 'me', body: { location: 'Table 5', area: 'patio', tip: 2, pan: '4111', expiryMonth: 1, expiryYear: 2040, cvv: '123', items },
+  });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body, { message: 'Order placed', id: 4 });
+
+  const { orderTime, tax, ...order } = readDb().orders.at(-1);
+  assert.ok(!isNaN(Date.parse(orderTime)));
+  assert.ok(Math.abs(tax - 15 * .0825) < 1e-9);
+  assert.deepEqual(order, {
+    id: 4, userId: 1, location: 'Table 5', area: 'patio', tip: 2, status: 'new', items,
+    creditCard: { pan: '4111', expiryMonth: 1, expiryYear: 2040 },
+  });
+});
+
+test('POST /placeOrder works logged out, with "cart" for "items", or with neither', async (t) => {
+  const api = await startApi(t);
+  await api('POST /placeOrder', { body: { cart: [{ id: 1, itemId: 2, price: 5 }] } });
+  await api('POST /placeOrder', { body: {} });
+  const [withCart, empty] = readDb().orders.slice(-2);
+  assert.equal(withCart.userId, undefined);
+  assert.equal(withCart.items[0].itemId, 2);
+  assert.deepEqual(empty.items, []);
+  assert.equal(empty.tax, 0);
+});

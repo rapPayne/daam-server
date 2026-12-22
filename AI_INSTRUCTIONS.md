@@ -75,6 +75,7 @@ DAAM Server is a RESTful API server for a restaurant ordering application. It pr
 
 ## Testing
 
+- `npm test` runs the automated tests in `tests/` and `routers/`. Known bugs are marked `todo`
 - API tests located in `unit_tests/` directory (Bruno format)
 - Use Postman, Hoppscotch, or ApiDog for manual testing
 - Default port: 3008

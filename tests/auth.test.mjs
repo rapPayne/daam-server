@@ -1,0 +1,109 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import bcrypt from 'bcrypt';
+import { startApi, readDb } from './helper.mjs';
+
+const newUser = { username: 'new', password: 'secret', email: 'new@example.com', phone: '555-9999' };
+const account = { username: 'me2', password: 'changed', email: 'me2@example.com', phone: '555-1111', first: 'Me', last: 'Two' };
+const getUser = (id) => readDb().users.find(u => u.id === id);
+
+test('login returns a token and hides the password and card number', async (t) => {
+  const api = await startApi(t);
+  const res = await api('POST /login', { body: { username: 'me', password: 'pass' } });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('authorization'), /^Bearer .+/);
+  assert.equal(res.body.password, '****');
+  assert.equal(res.body.creditCard.pan, '**** **** **** 1234');
+});
+
+test('login rejects a bad username or password', async (t) => {
+  const api = await startApi(t);
+  assert.equal((await api('POST /login', { body: { username: 'nobody', password: 'pass' } })).status, 401);
+  assert.equal((await api('POST /login', { body: { username: 'me', password: 'wrong' } })).status, 401);
+});
+
+test('an invalid token counts as logged out', async (t) => {
+  const api = await startApi(t);
+  assert.equal((await api('GET /orders', { headers: { Authorization: 'Bearer junk' } })).status, 403);
+});
+
+test('register saves the user with a hashed password and logs them in', async (t) => {
+  const api = await startApi(t);
+  const res = await api('POST /register', { body: newUser });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.id, 5);
+  assert.equal(res.body.password, '***');
+  assert.match(res.headers.get('authorization'), /^Bearer .+/);
+  assert.ok(await bcrypt.compare('secret', getUser(5).password));
+});
+
+test('register cannot create an admin or server', async (t) => {
+  const api = await startApi(t);
+  await api('POST /register', { body: { ...newUser, adminUser: true, isServer: true } });
+  assert.equal(getUser(5).adminUser, false);
+  assert.equal(getUser(5).isServer, false);
+});
+
+test('register requires a username and password', async (t) => {
+  const api = await startApi(t);
+  assert.equal((await api('POST /register', { body: { username: 'new' } })).status, 401);
+  assert.equal((await api('POST /register', { body: { password: 'secret' } })).status, 401);
+});
+
+for (const [field, value] of Object.entries({ username: 'me', email: 'me@example.com', phone: '555-0001' })) {
+  test(`register rejects a duplicate ${field}`, async (t) => {
+    const api = await startApi(t);
+    const res = await api('POST /register', { body: { ...newUser, [field]: value } });
+    assert.equal(res.status, 400);
+    assert.match(res.body, /already exists/);
+    assert.equal(readDb().users.length, 4);
+  });
+}
+
+test('users can update their own account but not promote themselves', async (t) => {
+  const api = await startApi(t);
+  const body = { ...account, pan: '5555-5555-5555-9876', adminUser: true, isServer: true };
+  const res = await api('PATCH /account/1', { as: 'me', body });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.creditCard.pan, '**** **** **** 9876');
+  const saved = getUser(1);
+  assert.equal(saved.username, 'me2');
+  assert.ok(await bcrypt.compare('changed', saved.password));
+  assert.equal(saved.adminUser, false);
+  assert.equal(saved.isServer, false);
+});
+
+for (const cardField of ['creditCard', 'credit_card']) {
+  test(`account update accepts a nested ${cardField}`, async (t) => {
+    const api = await startApi(t);
+    const card = { pan: '5555-5555-5555-9876', expiryMonth: 2, expiryYear: 2041 };
+    await api('PATCH /account/1', { as: 'me', body: { ...account, [cardField]: card } });
+    assert.deepEqual(getUser(1).creditCard, card);
+  });
+}
+
+test('account update is refused when logged out or for someone else', async (t) => {
+  const api = await startApi(t);
+  assert.equal((await api('PATCH /account/1', { body: account })).status, 403);
+  assert.equal((await api('PATCH /account/2', { as: 'me', body: account })).status, 401);
+});
+
+test('skipAuth allows updating any account that exists', async (t) => {
+  const api = await startApi(t, { skipAuth: true });
+  assert.equal((await api('PATCH /account/2', { body: account })).status, 200);
+  assert.equal((await api('PATCH /account/99', { body: account })).status, 400);
+});
+
+// Known bugs. Each describes the correct behavior; remove "todo" once it's fixed.
+
+test('register ignores an id sent by the client', { todo: 'the client can take over an existing id' }, async (t) => {
+  const api = await startApi(t);
+  assert.equal((await api('POST /register', { body: { ...newUser, id: 1 } })).body.id, 5);
+});
+
+test('account update keeps fields that were not sent', { todo: 'missing fields are erased' }, async (t) => {
+  const api = await startApi(t);
+  await api('PATCH /account/1', { as: 'me', body: { password: 'pass', first: 'Changed' } });
+  assert.equal(getUser(1).username, 'me');
+  assert.equal(getUser(1).creditCard.pan, '4111-1111-1111-1234');
+});

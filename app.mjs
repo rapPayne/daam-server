@@ -16,6 +16,7 @@ export function createApp({ skipAuth = false, delay = 0 } = {}) {
   app.skipAuth = skipAuth; // authRouter copies this to req.skipAuth
 
   // TODO: json-server keeps its own in-memory copy of this file, so its writes can erase changes made by saveDatabase().
+  // TODO: Some labs use json-server's query features (_sort, _page, q, _expand...). Check them if we replace it.
   const router = jsonServer.router(dbFile)
   const middlewares = jsonServer.defaults(); // noCors b/c cookies aren't written when CORS is set to '*'
 
