@@ -103,24 +103,56 @@ test('a new order survives a menu item change', async (t) => {
   assert.deepEqual(ids(readDb().orders), [1, 2, 3, 4]);
 });
 
-// Known bugs. Each describes the correct behavior; remove "todo" once it's fixed.
-
-const assertRefused = ({ status }) => assert.ok([401, 403].includes(status), `expected 401 or 403, got ${status}`);
-
-for (const [route, body] of [
-  ['GET /users'], ['GET /users/1'], ['PATCH /users/1', { adminUser: true }],
-  ['POST /menuItems', { name: 'x' }], ['PATCH /menuItems/1', { price: 0 }], ['DELETE /menuItems/1'],
-  ['PATCH /orders/1', { status: 'completed' }], ['DELETE /reservations/1'],
-]) {
-  test(`${route} is refused when logged out`, { todo: 'these routes have no auth check' }, async (t) => {
-    const api = await startApi(t);
-    assertRefused(await api(route, { body }));
+// Who may call each route: [route, body, everyone allowed]. Logged out is 403, not permitted is 401.
+const everyone = [undefined, 'me', 'other', 'server1', 'admin'];
+const rules = [
+  ...['categories', 'menuItems', 'films', 'theaters', 'showings'].map(name => [`GET /${name}`, undefined, everyone]),
+  ['GET /users', undefined, ['admin']],
+  ['GET /users/1', undefined, ['me', 'admin']],
+  ...['users', 'menuItems', 'films', 'theaters', 'showings', 'reservations', 'orders'].flatMap(name => {
+    const allowed = name === 'orders' ? ['server1', 'admin'] : ['admin'];
+    return [[`POST /${name}`, {}, allowed], [`PATCH /${name}/1`, {}, allowed], [`PUT /${name}/1`, {}, allowed], [`DELETE /${name}/1`, undefined, allowed]];
+  }),
+];
+for (const [route, body, allowed] of rules) {
+  test(`${route} allows ${allowed === everyone ? 'everyone' : allowed.join(' and ')}`, async (t) => {
+    for (const as of everyone) {
+      const api = await startApi(t); // A fresh database each time, because some of these change it
+      const before = readDb();
+      const { status } = await api(route, { as, body });
+      if (allowed.includes(as)) {
+        assert.ok(status < 300, `${as} got ${status}`);
+      } else {
+        assert.equal(status, as ? 401 : 403, `${as} got ${status}`);
+        assert.deepEqual(readDb(), before);
+      }
+    }
+    const open = await startApi(t, { skipAuth: true });
+    assert.ok((await open(route, { body })).status < 300, 'skipAuth should allow it');
   });
 }
 
-test('GET /users hides passwords and card numbers', { todo: 'returns the raw records' }, async (t) => {
+test('/users hides passwords and card numbers', async (t) => {
   const api = await startApi(t);
-  const [user] = (await api('GET /users', { as: 'admin' })).body;
-  assert.equal(user.password, '****');
-  assert.equal(user.creditCard.pan, '**** **** **** 1234');
+  const as = 'admin';
+  const card = { pan: '5555-5555-5555-9876' };
+  for (const user of [
+    (await api('GET /users', { as })).body[0],
+    (await api('GET /users/1', { as })).body,
+    (await api('POST /users', { as, body: { password: 'x', creditCard: card } })).body,
+    (await api('PATCH /users/1', { as, body: { password: 'x', creditCard: card } })).body,
+  ]) {
+    assert.equal(user.password, '****');
+    assert.match(user.creditCard.pan, /^\*{4} \*{4} \*{4} \d{4}$/);
+  }
+});
+
+test('sending a masked user back to /users keeps the real password and card number', async (t) => {
+  const api = await startApi(t);
+  const before = readDb().users[0];
+  for (const method of ['PATCH', 'PUT']) {
+    const { body: masked } = await api('GET /users/1', { as: 'admin' });
+    await api(`${method} /users/1`, { as: 'admin', body: { ...masked, first: 'Changed' } });
+    assert.deepEqual(readDb().users[0], { ...before, first: 'Changed' });
+  }
 });

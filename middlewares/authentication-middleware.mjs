@@ -25,6 +25,14 @@ export const sanitizeUserForResponse = (user, passwordMask = '****') => {
 const isMaskedPassword = (password) => password === '***' || password === '****'; // The two masks we send
 const isMaskedPan = (pan) => String(pan).includes('*'); // A real card number never has an asterisk
 
+// Swaps any masked values a client sent back for the real ones from the saved user
+export const restoreMaskedValues = (oldUser, sent) => {
+  const restored = { ...sent };
+  if (isMaskedPassword(sent.password)) restored.password = oldUser.password;
+  if (isMaskedPan(sent.creditCard?.pan)) restored.creditCard = { ...sent.creditCard, pan: oldUser.creditCard?.pan };
+  return restored;
+};
+
 /**
  * This middleware should be run on every request.
  * If the request has an authorization header, decode the JWT token and store the user in req.user.

@@ -109,6 +109,8 @@ node apiServer.mjs
 
 ## API Endpoints
 
+Starting with `--skipAuth` (as `npm start` does) allows everything. Creating, changing, or deleting films, theaters, showings, and reservations is for admins only.
+
 ### Authentication
 
 | Method | Endpoint | Auth Required | Description |
@@ -125,6 +127,8 @@ node apiServer.mjs
 | GET | `/orders/current` | Yes | Current non-completed orders |
 | GET | `/orders/:id` | Yes | Single order (own, admin, or server staff) |
 | POST | `/placeOrder` | Optional | Place a new food order |
+| POST | `/orders` | Yes | Admin or server staff |
+| PATCH, PUT, DELETE | `/orders/:id` | Yes | Admin or server staff |
 
 ### Menu Items
 
@@ -171,9 +175,10 @@ node apiServer.mjs
 
 | Method | Endpoint | Auth Required | Authorization |
 | ------ | -------- | ------------- | ------------- |
-| GET | `/users` | Yes | Admin only (or single user by authenticated user) |
+| GET | `/users` | Yes | Admin only |
 | GET | `/users/:id` | Yes | Own account or admin |
-| PATCH | `/users/:id` | Yes | Admin only |
+| POST | `/users` | Yes | Admin only |
+| PATCH, PUT, DELETE | `/users/:id` | Yes | Admin only |
 
 ### Categories
 
