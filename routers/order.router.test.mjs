@@ -45,3 +45,16 @@ test('sanitizeUserForResponse masks snake_case credit_card data', () => {
   assert.equal(sanitized.creditCard.pan, '**** **** **** 1234');
   assert.equal(sanitized.credit_card, undefined);
 });
+
+test('sanitizeUserForResponse handles missing credit card', () => {
+  const user = {
+    id: 1,
+    username: 'test',
+    password: 'secret',
+  };
+
+  const sanitized = sanitizeUserForResponse(user);
+  assert.equal(sanitized.password, '****');
+  assert.equal(sanitized.creditCard, undefined);
+});
+

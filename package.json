@@ -9,7 +9,7 @@
     "load-pg": "node loadPostgres.mjs",
     "start": "node apiServer.mjs --skipAuth",
     "watch": "node --watch apiServer.mjs --skipAuth",
-    "test": "node reloadDatabase.test.mjs"
+    "test": "node --test routers/*.test.mjs"
   },
   "author": "@RapPayne",
   "license": "UNLICENSED",
