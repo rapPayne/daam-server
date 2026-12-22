@@ -63,17 +63,27 @@ test('GET /showings/:film_id/:date returns that film\'s showings for the day', a
   assert.deepEqual(ids((await api('GET /showings/1/2040-01-15T12:00:00')).body), [1]);
 });
 
-// Known bugs. Each describes the correct behavior; remove "todo" once it's fixed.
-
-test('owners can see their own reservation', { todo: 'checks userId, but the field is user_id' }, async (t) => {
+test('owners can see their own reservation', async (t) => {
   const api = await startApi(t);
   assert.equal((await api('GET /reservations/1', { as: 'me' })).status, 200);
 });
 
-test('a reservation shows the right table', { todo: 'seat lookup uses = instead of ===' }, async (t) => {
+test('a reservation shows the right table and seat', async (t) => {
   const api = await startApi(t);
-  assert.equal((await api('GET /reservations/2', { as: 'admin' })).body.table_number, 2);
+  const { body } = await api('GET /reservations/2', { as: 'admin' });
+  assert.equal(body.table_number, 2);
+  assert.deepEqual(body.seat, { id: 3, seat_number: 1 });
 });
+
+test('a reservation for a seat that does not exist still loads', async (t) => {
+  const api = await startApi(t);
+  await api('POST /buyTickets', { as: 'me', body: { showing_id: 1, seats: [999] } });
+  const { status, body } = await api('GET /reservations/4', { as: 'me' });
+  assert.equal(status, 200);
+  assert.equal(body.seat, undefined);
+});
+
+// Known bugs. Each describes the correct behavior; remove "todo" once it's fixed.
 
 test('a plain date means that day in the server\'s time zone', { todo: 'read as UTC, so the US gets the day before' }, async (t) => {
   const api = await startApi(t);

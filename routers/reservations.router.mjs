@@ -154,12 +154,12 @@ const getReservationRoute = (req, res) => {
   const film = database.films.find(f => f.id === showing.film_id);
   // Get theater info
   const theater = database.theaters.find(t => t.id === showing.theater_id);
-  // Get the table
-  const table = theater.tables.find(table => table.seats.flatMap(seat => seat).some(seat => seat.id = reservation.seat_id));
+  // Get the table. There may not be one, because /buyTickets accepts any seat id.
+  const table = theater.tables.find(table => table.seats.some(seat => seat.id === reservation.seat_id));
   // Get seat info
-  const seat = table.seats.find(seat => seat.id === reservation.seat_id);
-  if (req.skipAuth || user?.adminUser || reservation?.userId === +user?.id)
-    res.send({ ...reservation, theater_name: theater.name, film, showing, table_number: table.table_number, seat });
+  const seat = table?.seats.find(seat => seat.id === reservation.seat_id);
+  if (req.skipAuth || user?.adminUser || reservation.user_id === user?.id)
+    res.send({ ...reservation, theater_name: theater.name, film, showing, table_number: table?.table_number, seat });
   else {
     res.status(403).send("That's not your reservation. You can't see it.")
   }
