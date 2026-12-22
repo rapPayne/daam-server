@@ -58,7 +58,8 @@ export function authRouter(app) {
     // Find user by username only
     const user = users.find(u => u.username === username);
 
-    if (!user) {
+    // bcrypt throws if the password isn't a string, which would crash the server
+    if (!user || typeof password !== 'string') {
       res.status(401).send("Bad username or password");
       return;
     }

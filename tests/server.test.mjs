@@ -79,8 +79,11 @@ async function requestInChild(t, route, body) {
   return +output.match(/STATUS (\d+)/)?.[1] || 'crash';
 }
 
-for (const [route, body] of [['POST /login', { username: 'me' }], ['PATCH /account/1', { first: 'Changed' }]]) {
-  test(`${route} without a password does not crash the server`, { todo: 'bcrypt throws and nothing catches it' }, async (t) => {
+for (const [name, route, body] of [
+  ['account update without a password', 'PATCH /account/1', { first: 'Changed' }],
+  ['register with a non-text password', 'POST /register', { username: 'new', password: 123, email: 'new@example.com', phone: '555-9999' }],
+]) {
+  test(`${name} does not crash the server`, { todo: 'bcrypt throws and nothing catches it' }, async (t) => {
     assert.notEqual(await requestInChild(t, route, body), 'crash');
   });
 }

@@ -22,6 +22,12 @@ test('login rejects a bad username or password', async (t) => {
   assert.equal((await api('POST /login', { body: { username: 'me', password: 'wrong' } })).status, 401);
 });
 
+test('login rejects a missing or non-text password', async (t) => {
+  const api = await startApi(t);
+  assert.equal((await api('POST /login', { body: { username: 'me' } })).status, 401);
+  assert.equal((await api('POST /login', { body: { username: 'me', password: 123 } })).status, 401);
+});
+
 test('an invalid token counts as logged out', async (t) => {
   const api = await startApi(t);
   assert.equal((await api('GET /orders', { headers: { Authorization: 'Bearer junk' } })).status, 403);
