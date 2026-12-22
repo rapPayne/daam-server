@@ -58,3 +58,6 @@ test('sanitizeUserForResponse handles missing credit card', () => {
   assert.equal(sanitized.creditCard, undefined);
 });
 
+test('maskPan returns an empty string when there is no card number', () => {
+  assert.equal(maskPan(undefined), '');
+});

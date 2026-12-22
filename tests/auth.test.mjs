@@ -111,6 +111,17 @@ test('account update keeps fields that were not sent', async (t) => {
   const before = readDb().users[0];
   assert.equal((await api('PATCH /account/1', { as: 'me', body: { first: 'Changed' } })).status, 200);
   assert.deepEqual(getUser(1), { ...before, first: 'Changed' });
+  await api('PATCH /account/1', { as: 'me', body: { last: 'Changed too' } });
+  assert.deepEqual(getUser(1), { ...before, first: 'Changed', last: 'Changed too' });
+});
+
+test('sending our own masked response back keeps the real password and card number', async (t) => {
+  const api = await startApi(t);
+  const before = getUser(1);
+  const { body: masked } = await api('POST /login', { body: { username: 'me', password: 'pass' } }); // Password is ****
+  const { body: maskedAgain } = await api('PATCH /account/1', { as: 'me', body: { ...masked, first: 'Changed' } }); // Now ***
+  await api('PATCH /account/1', { as: 'me', body: maskedAgain });
+  assert.deepEqual(getUser(1), { ...before, first: 'Changed' });
 });
 
 // Known bugs. Each describes the correct behavior; remove "todo" once it's fixed.

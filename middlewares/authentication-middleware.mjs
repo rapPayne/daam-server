@@ -20,6 +20,11 @@ export const sanitizeUserForResponse = (user, passwordMask = '****') => {
   return sanitizedUser;
 };
 
+// Our responses hide the password and card number behind asterisks. If a client sends one of those
+// user objects back to us, these spot the masked values so we don't save them over the real ones.
+const isMaskedPassword = (password) => password === '***' || password === '****'; // The two masks we send
+const isMaskedPan = (pan) => String(pan).includes('*'); // A real card number never has an asterisk
+
 /**
  * This middleware should be run on every request.
  * If the request has an authorization header, decode the JWT token and store the user in req.user.
@@ -160,10 +165,14 @@ export function authRouter(app) {
       return;
     }
 
-    // Hash password before storing. Keep the old one if no new one was sent.
-    const hashedPassword = updatedUser.password === undefined
+    // Hash password before storing. Keep the old one if no new one was sent, or if it's just our mask.
+    const hashedPassword = updatedUser.password === undefined || isMaskedPassword(updatedUser.password)
       ? oldUser.password
       : await bcrypt.hash(updatedUser.password, SALT_ROUNDS);
+
+    // The card number can arrive in any of three places. A masked one counts as not sent.
+    const sentPan = updatedUser.pan ?? updatedUser.creditCard?.pan ?? updatedUser.credit_card?.pan;
+    const newPan = isMaskedPan(sentPan) ? undefined : sentPan;
 
     // Any field that wasn't sent keeps its old value
     let newUser = {
@@ -176,7 +185,7 @@ export function authRouter(app) {
       last: updatedUser.last ?? oldUser.last,
       imageUrl: updatedUser.imageUrl ?? oldUser.imageUrl,
       creditCard: {
-        pan: updatedUser.pan ?? updatedUser.creditCard?.pan ?? updatedUser.credit_card?.pan ?? oldUser.creditCard?.pan,
+        pan: newPan ?? oldUser.creditCard?.pan,
         expiryMonth: updatedUser.expiryMonth ?? updatedUser.creditCard?.expiryMonth ?? updatedUser.credit_card?.expiryMonth ?? oldUser.creditCard?.expiryMonth,
         expiryYear: updatedUser.expiryYear ?? updatedUser.creditCard?.expiryYear ?? updatedUser.credit_card?.expiryYear ?? oldUser.creditCard?.expiryYear,
       },
