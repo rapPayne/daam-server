@@ -1,6 +1,7 @@
 import fs from 'fs'
 
-const dbFile = './database.json';
+// The one place the path is set. Tests set DB_FILE so they never touch the real data.
+export const dbFile = process.env.DB_FILE ?? './database.json';
 
 export function readDatabase() {
   return JSON.parse(fs.readFileSync(dbFile));

@@ -1,25 +1,18 @@
+// Starts the server: reads the command line flags, then listens. The app itself is built in app.mjs.
 import process from 'process';
-import jsonServer from 'json-server';
-import cookieParser from 'cookie-parser';
-import cors from 'cors';
-import { loggingMiddleware } from './middlewares/logging-middleware.mjs';
-import { authRouter } from './middlewares/authentication-middleware.mjs';
-import { orderRouter } from './routers/order.router.mjs';
-import { showingsRouter } from './routers/showings.router.mjs';
-import { reservationsRouter } from './routers/reservations.router.mjs';
-import { delayMiddleware } from './middlewares/delay-middleware.mjs';
+import { createApp } from './app.mjs';
 
-const app = jsonServer.create()
 const port = 3008;
 
 // Process command line arguments
 // We can choose to skip authorization to make development easier. Just add the --skipAuth flag when running.
 const args = process.argv.slice(2);
+let skipAuth = false;
 let delay = 0;
 
 args.forEach((arg, index) => {
   if (arg === '--skipAuth' || arg === '-s') {
-    app.skipAuth = true;
+    skipAuth = true;
     console.warn('Skipping authorization. This is only for development purposes.');
   } else if (arg === '--delay' || arg === '-d') {
     const delayValue = parseInt(args[index + 1], 10);
@@ -32,26 +25,7 @@ args.forEach((arg, index) => {
   }
 });
 
-const router = jsonServer.router('database.json')
-const middlewares = jsonServer.defaults(); // noCors b/c cookies aren't written when CORS is set to '*'
-//app.use(cors({ origin: 'http://localhost:4200', credentials: true }));
-app.use(cors({ origin: '*' }));
-app.use(jsonServer.rewriter({ "/api/*": "/$1" }));
-
-app.use(jsonServer.bodyParser)
-app.use(loggingMiddleware)
-if (delay > 0) app.use(delayMiddleware(delay))
-app.use(middlewares)
-app.use(cookieParser());
-
-authRouter(app);
-orderRouter(app);        // For food ordering
-reservationsRouter(app); // For ticket ordering
-showingsRouter(app);
-
-app.use(router);
-
-app.listen(port, () => {
+createApp({ skipAuth, delay }).listen(port, () => {
   console.log(`API Server is running on port ${port}.`)
   console.log('Please keep it running during all lab exercises.')
 });

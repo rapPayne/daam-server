@@ -38,7 +38,7 @@ The server uses Express middleware for cross-cutting concerns:
 6. **Cookie Parser** - Parses cookies from requests
 7. **Authentication** - JWT validation on every request
 
-Middleware execution order (in `apiServer.mjs`):
+Middleware execution order (in `app.mjs`):
 ```
 cors → urlRewrite → bodyParser → logging → delay? → defaults → cookieParser → auth
 ```
@@ -131,14 +131,14 @@ See README.md for detailed schema definitions.
 ### Adding New Endpoints
 1. Create router in `/routers/[name].router.mjs`
 2. Export router function that takes `app` as parameter
-3. Import and call in `apiServer.mjs`
+3. Import and call in `app.mjs`
 4. Use `req.user` for authenticated user
 5. Use `req.skipAuth` to check bypass mode
 
 ### Adding Middleware
 1. Create in `/middlewares/[name]-middleware.mjs`
 2. Export middleware function
-3. Add to middleware chain in `apiServer.mjs` (order matters!)
+3. Add to middleware chain in `app.mjs` (order matters!)
 
 ### Modifying Database Schema
 1. Update seed data in `/initial_data/`
@@ -158,7 +158,7 @@ See README.md for detailed schema definitions.
 
 ### Database Path
 - Default: `./database.json` (relative to project root)
-- Configured in `apiServer.mjs`
+- Configured in `repository.mjs`; override with the `DB_FILE` environment variable
 
 ## Development vs Production
 

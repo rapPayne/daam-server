@@ -17,7 +17,8 @@ daam-server/
 │   ├── reservations.router.mjs
 │   └── showings.router.mjs
 ├── unit_tests/                # API tests (Bruno format)
-├── apiServer.mjs              # Main server entry point
+├── apiServer.mjs              # Entry point: parses flags, starts the server
+├── app.mjs                    # Builds the app (middleware and routes)
 ├── database.json              # JSON database (generated, don't commit changes)
 ├── reloadDatabase.mjs         # Database seed script
 ├── repository.mjs             # Database access layer

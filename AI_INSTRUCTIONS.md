@@ -39,7 +39,8 @@ DAAM Server is a RESTful API server for a restaurant ordering application. It pr
 
 ## Key Files and Directories
 
-- `apiServer.mjs` - Main server entry point
+- `apiServer.mjs` - Entry point: parses flags, starts the server
+- `app.mjs` - Builds the app (middleware and routes)
 - `database.json` - JSON database (DO NOT edit directly in code)
 - `reloadDatabase.mjs` - Database initialization script
 - `middlewares/` - Custom middleware (auth, logging, delay)
