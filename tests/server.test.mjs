@@ -2,7 +2,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
-import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { startApi, resetDb } from './helper.mjs';
 
@@ -54,36 +53,5 @@ for (const [flags, status] of [[[], 403], [['--skipAuth'], 200], [['-s', '-d', '
   test(`apiServer.mjs ${flags.join(' ')} answers GET /orders with ${status}`, async (t) => {
     const url = await runApiServer(t, ...flags);
     assert.equal((await fetch(`${url}/orders`)).status, status);
-  });
-}
-
-// Known bugs. Each describes the correct behavior; remove "todo" once it's fixed.
-
-// Runs in a separate process because these requests crash the server.
-async function requestInChild(t, route, body) {
-  resetDb();
-  const [method, path] = route.split(' ');
-  const code = `
-    const { createApp } = await import(${JSON.stringify(new URL('../app.mjs', import.meta.url).href)});
-    const server = createApp({ skipAuth: true }).listen(0, async () => {
-      const res = await fetch('http://localhost:' + server.address().port + '${path}', {
-        method: '${method}', headers: { 'Content-Type': 'application/json' }, body: '${JSON.stringify(body)}' });
-      console.log('STATUS ' + res.status);
-      process.exit();
-    });`;
-  const child = spawn(process.execPath, ['--input-type=module', '-e', code], { stdio: ['ignore', 'pipe', 'ignore'] });
-  t.after(() => child.kill());
-  let output = '';
-  child.stdout.on('data', data => output += data);
-  await once(child, 'close');
-  return +output.match(/STATUS (\d+)/)?.[1] || 'crash';
-}
-
-for (const [name, route, body] of [
-  ['account update without a password', 'PATCH /account/1', { first: 'Changed' }],
-  ['register with a non-text password', 'POST /register', { username: 'new', password: 123, email: 'new@example.com', phone: '555-9999' }],
-]) {
-  test(`${name} does not crash the server`, { todo: 'bcrypt throws and nothing catches it' }, async (t) => {
-    assert.notEqual(await requestInChild(t, route, body), 'crash');
   });
 }

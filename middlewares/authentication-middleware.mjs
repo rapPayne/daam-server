@@ -89,6 +89,11 @@ export function authRouter(app) {
       res.status(401).send(`Username and password are needed to register`);
       return;
     }
+    // bcrypt throws if the password isn't a string, which would crash the server
+    if (typeof password !== 'string') {
+      res.status(400).send("Password must be text");
+      return;
+    }
     const db = readDatabase();
     const { users } = db;
 
@@ -141,6 +146,11 @@ export function authRouter(app) {
     }
 
     const updatedUser = req.body;
+    // bcrypt throws if the password isn't a string, which would crash the server
+    if (updatedUser.password !== undefined && typeof updatedUser.password !== 'string') {
+      res.status(400).send("Password must be text");
+      return;
+    }
 
     const db = readDatabase();
 
@@ -150,22 +160,25 @@ export function authRouter(app) {
       return;
     }
 
-    // Hash password before storing
-    const hashedPassword = await bcrypt.hash(updatedUser.password, SALT_ROUNDS);
+    // Hash password before storing. Keep the old one if no new one was sent.
+    const hashedPassword = updatedUser.password === undefined
+      ? oldUser.password
+      : await bcrypt.hash(updatedUser.password, SALT_ROUNDS);
 
+    // Any field that wasn't sent keeps its old value
     let newUser = {
       ...oldUser,
-      username: updatedUser.username, //TODO: Make sure username isn't already taken
+      username: updatedUser.username ?? oldUser.username, //TODO: Make sure username isn't already taken
       password: hashedPassword,
-      email: updatedUser.email, //TODO: Make sure email isn't already taken
-      phone: updatedUser.phone, //TODO: Make sure phone isn't already taken
-      first: updatedUser.first,
-      last: updatedUser.last,
-      imageUrl: updatedUser.imageUrl,
+      email: updatedUser.email ?? oldUser.email, //TODO: Make sure email isn't already taken
+      phone: updatedUser.phone ?? oldUser.phone, //TODO: Make sure phone isn't already taken
+      first: updatedUser.first ?? oldUser.first,
+      last: updatedUser.last ?? oldUser.last,
+      imageUrl: updatedUser.imageUrl ?? oldUser.imageUrl,
       creditCard: {
-        pan: updatedUser.pan ?? updatedUser.creditCard?.pan ?? updatedUser.credit_card?.pan,
-        expiryMonth: updatedUser.expiryMonth ?? updatedUser.creditCard?.expiryMonth ?? updatedUser.credit_card?.expiryMonth,
-        expiryYear: updatedUser.expiryYear ?? updatedUser.creditCard?.expiryYear ?? updatedUser.credit_card?.expiryYear,
+        pan: updatedUser.pan ?? updatedUser.creditCard?.pan ?? updatedUser.credit_card?.pan ?? oldUser.creditCard?.pan,
+        expiryMonth: updatedUser.expiryMonth ?? updatedUser.creditCard?.expiryMonth ?? updatedUser.credit_card?.expiryMonth ?? oldUser.creditCard?.expiryMonth,
+        expiryYear: updatedUser.expiryYear ?? updatedUser.creditCard?.expiryYear ?? updatedUser.credit_card?.expiryYear ?? oldUser.creditCard?.expiryYear,
       },
       // NOTE: Do not change adminUser or isServer here or any user can self-promote.
     }

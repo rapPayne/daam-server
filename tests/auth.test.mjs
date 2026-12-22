@@ -100,16 +100,22 @@ test('skipAuth allows updating any account that exists', async (t) => {
   assert.equal((await api('PATCH /account/99', { body: account })).status, 400);
 });
 
+test('register and account update reject a non-text password', async (t) => {
+  const api = await startApi(t);
+  assert.equal((await api('POST /register', { body: { ...newUser, password: 123 } })).status, 400);
+  assert.equal((await api('PATCH /account/1', { as: 'me', body: { password: 123 } })).status, 400);
+});
+
+test('account update keeps fields that were not sent', async (t) => {
+  const api = await startApi(t);
+  const before = readDb().users[0];
+  assert.equal((await api('PATCH /account/1', { as: 'me', body: { first: 'Changed' } })).status, 200);
+  assert.deepEqual(getUser(1), { ...before, first: 'Changed' });
+});
+
 // Known bugs. Each describes the correct behavior; remove "todo" once it's fixed.
 
 test('register ignores an id sent by the client', { todo: 'the client can take over an existing id' }, async (t) => {
   const api = await startApi(t);
   assert.equal((await api('POST /register', { body: { ...newUser, id: 1 } })).body.id, 5);
-});
-
-test('account update keeps fields that were not sent', { todo: 'missing fields are erased' }, async (t) => {
-  const api = await startApi(t);
-  await api('PATCH /account/1', { as: 'me', body: { password: 'pass', first: 'Changed' } });
-  assert.equal(getUser(1).username, 'me');
-  assert.equal(getUser(1).creditCard.pan, '4111-1111-1111-1234');
 });
