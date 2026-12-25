@@ -1,0 +1,18 @@
+meta {
+  name: Get my order
+  type: http
+  seq: 3
+}
+
+get {
+  url: http://localhost:3008/orders/{{orderId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq new
+  res.body.items.length: eq 2
+  res.body.creditCard.pan: eq **** **** **** 1111
+}

@@ -1,0 +1,22 @@
+meta {
+  name: Complete the order
+  type: http
+  seq: 6
+}
+
+patch {
+  url: http://localhost:3008/orders/{{orderId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "status": "completed"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq completed
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Update a menu item as me
+  type: http
+  seq: 4
+}
+
+patch {
+  url: http://localhost:3008/menuItems/1
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "available": true
+  }
+}
+
+assert {
+  res.status: eq 401
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Get all showings
+  type: http
+  seq: 2
+}
+
+get {
+  url: http://localhost:3008/showings
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body[0].showing_time: isString
+}
+
+script:post-response {
+  // "Buy tickets" uses this showing
+  bru.setVar("showingId", res.body[0].id);
+}

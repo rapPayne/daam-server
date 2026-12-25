@@ -1,0 +1,17 @@
+meta {
+  name: Get all films
+  type: http
+  seq: 1
+}
+
+get {
+  url: http://localhost:3008/films
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body[0].id: isNumber
+  res.body[0].title: isString
+}

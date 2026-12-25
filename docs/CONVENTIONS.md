@@ -10,6 +10,7 @@ daam-server/
 │   ├── authentication-middleware.mjs
 │   ├── delay-middleware.mjs
 │   └── logging-middleware.mjs
+├── bruno/                     # Sample API requests for Bruno
 ├── node_modules/              # Dependencies (don't commit)
 ├── public/                    # Static assets served by Express
 ├── routers/                   # Route handlers
@@ -17,7 +18,6 @@ daam-server/
 │   ├── reservations.router.mjs
 │   ├── resources.router.mjs
 │   └── showings.router.mjs
-├── unit_tests/                # API tests (Bruno format)
 ├── apiServer.mjs              # Entry point: parses flags, starts the server
 ├── app.mjs                    # Builds the app (middleware and routes)
 ├── database.json              # JSON database (generated, don't commit changes)
@@ -242,7 +242,7 @@ args.forEach((arg, index) => {
 ## Testing Conventions
 
 ### API Testing
-- Use Bruno format (unit_tests/)
+- Automated tests go in `tests/`; Bruno requests for demonstrations go in `bruno/`
 - Test success cases
 - Test authentication
 - Test authorization

@@ -1,0 +1,33 @@
+meta {
+  name: Create a menu item
+  type: http
+  seq: 4
+}
+
+post {
+  url: http://localhost:3008/menuItems
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Bruno Burger",
+    "description": "Made by a Bruno request",
+    "category": "entrees",
+    "price": 9.99,
+    "imageUrl": "/images/food/burger_1.jpg",
+    "available": true
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.id: isNumber
+  res.body.name: eq Bruno Burger
+}
+
+script:post-response {
+  // The next requests change and delete this item
+  bru.setVar("menuItemId", res.body.id);
+}

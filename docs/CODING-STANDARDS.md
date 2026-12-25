@@ -256,7 +256,7 @@ export function myRouter(app) {
 
 ## Testing Conventions
 
-- API tests use Bruno format (in `unit_tests/`)
+- Automated tests are in `tests/` and `routers/`; Bruno requests for demonstrations are in `bruno/`
 - Test files end in `.test.mjs`
 - Keep tests simple and readable
 

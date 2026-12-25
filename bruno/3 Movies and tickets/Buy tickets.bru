@@ -1,0 +1,32 @@
+meta {
+  name: Buy tickets
+  type: http
+  seq: 6
+}
+
+post {
+  url: http://localhost:3008/buyTickets
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "showing_id": {{showingId}},
+    "seats": [1, 2],
+    "pan": "4111-1111-1111-1111",
+    "expiry_month": 10,
+    "expiry_year": 2040,
+    "cvv": 123
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.length: eq 2
+  res.body[0].payment_key: startsWith pk_
+}
+
+script:post-response {
+  bru.setVar("reservationId", res.body[0].id);
+}

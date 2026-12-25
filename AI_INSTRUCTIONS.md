@@ -47,7 +47,7 @@ DAAM Server is a RESTful API server for a restaurant ordering application. It pr
 - `routers/` - Route handlers (orders, reservations, showings, and plain resources)
 - `initial_data/` - Seed data files
 - `public/` - Static assets
-- `unit_tests/` - Bruno API tests
+- `bruno/` - Sample API requests for Bruno
 
 ## Common Tasks
 
@@ -76,7 +76,7 @@ DAAM Server is a RESTful API server for a restaurant ordering application. It pr
 ## Testing
 
 - `npm test` runs the automated tests in `tests/` and `routers/`. Known bugs are marked `todo`
-- API tests located in `unit_tests/` directory (Bruno format)
+- `bruno/` has sample requests to run by hand or demonstrate in class
 - Use Postman, Hoppscotch, or ApiDog for manual testing
 - Default port: 3008
 

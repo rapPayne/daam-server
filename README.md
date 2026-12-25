@@ -36,7 +36,7 @@ Make HTTP requests using:
 - [Postman](https://www.postman.com/)
 - [Hoppscotch](http://hoppscotch.io)
 - [ApiDog](https://apidog.com)
-- Bruno (tests included in `unit_tests/`)
+- [Bruno](https://usebruno.com) (requests included in [`bruno/`](bruno/README.md))
 - curl
 
 ## Authentication

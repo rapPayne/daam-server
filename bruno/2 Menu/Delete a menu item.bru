@@ -1,0 +1,15 @@
+meta {
+  name: Delete a menu item
+  type: http
+  seq: 6
+}
+
+delete {
+  url: http://localhost:3008/menuItems/{{menuItemId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

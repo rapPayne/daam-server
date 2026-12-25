@@ -1,0 +1,15 @@
+meta {
+  name: Get all users as me
+  type: http
+  seq: 3
+}
+
+get {
+  url: http://localhost:3008/users
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}

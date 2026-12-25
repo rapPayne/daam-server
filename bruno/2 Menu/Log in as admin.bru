@@ -1,0 +1,29 @@
+meta {
+  name: Log in as admin
+  type: http
+  seq: 3
+}
+
+post {
+  url: http://localhost:3008/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "admin",
+    "password": "pass"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.username: eq admin
+  res.body.password: eq ****
+}
+
+script:post-response {
+  // Every request after this one is sent as this user
+  bru.setVar("authorization", res.getHeader("authorization"));
+}

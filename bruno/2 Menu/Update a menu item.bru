@@ -1,0 +1,23 @@
+meta {
+  name: Update a menu item
+  type: http
+  seq: 5
+}
+
+patch {
+  url: http://localhost:3008/menuItems/{{menuItemId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "price": 12.5
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.price: eq 12.5
+  res.body.name: eq Bruno Burger
+}

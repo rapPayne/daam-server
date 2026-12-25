@@ -1,0 +1,46 @@
+meta {
+  name: Register
+  type: http
+  seq: 1
+}
+
+post {
+  url: http://localhost:3008/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{username}}",
+    "password": "pass",
+    "email": "{{username}}@example.com",
+    "phone": "{{phone}}",
+    "first": "Jenny",
+    "last": "Tutone",
+    "creditCard": {
+      "pan": "4444111122223333",
+      "expiryMonth": 12,
+      "expiryYear": 2040
+    }
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: isNumber
+  res.body.adminUser: eq false
+}
+
+script:pre-request {
+  // Usernames, emails, and phone numbers must be unique, so make new ones each time
+  const now = Date.now();
+  bru.setVar("username", "student_" + now);
+  bru.setVar("phone", String(now));
+}
+
+script:post-response {
+  // Registering also logs you in
+  bru.setVar("authorization", res.getHeader("authorization"));
+  bru.setVar("userId", res.body.id);
+}

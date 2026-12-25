@@ -1,0 +1,18 @@
+meta {
+  name: Get my reservation
+  type: http
+  seq: 7
+}
+
+get {
+  url: http://localhost:3008/reservations/{{reservationId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{reservationId}}
+  res.body.film.title: isString
+  res.body.seat.id: eq 1
+}

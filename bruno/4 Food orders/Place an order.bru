@@ -1,0 +1,35 @@
+meta {
+  name: Place an order
+  type: http
+  seq: 2
+}
+
+post {
+  url: http://localhost:3008/placeOrder
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "pan": "4111-1111-1111-1111",
+    "expiryMonth": 10,
+    "expiryYear": 2040,
+    "location": "Table 1",
+    "area": "Theater 1",
+    "tip": 10.00,
+    "items": [
+      { "id": 1, "itemId": 11, "price": 5.00, "notes": "Extra napkins", "firstName": "Rap" },
+      { "id": 2, "itemId": 13, "price": 2.00 }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: isNumber
+}
+
+script:post-response {
+  bru.setVar("orderId", res.body.id);
+}

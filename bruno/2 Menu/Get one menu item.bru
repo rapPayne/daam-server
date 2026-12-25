@@ -1,0 +1,17 @@
+meta {
+  name: Get one menu item
+  type: http
+  seq: 2
+}
+
+get {
+  url: http://localhost:3008/menuItems/5
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq 5
+  res.body.name: eq Chicago Burger
+}

@@ -1,0 +1,29 @@
+meta {
+  name: Log in as me
+  type: http
+  seq: 1
+}
+
+post {
+  url: http://localhost:3008/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "me",
+    "password": "pass"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.username: eq me
+  res.body.password: eq ****
+}
+
+script:post-response {
+  // Every request after this one is sent as this user
+  bru.setVar("authorization", res.getHeader("authorization"));
+}

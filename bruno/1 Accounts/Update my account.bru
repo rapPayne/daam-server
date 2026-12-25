@@ -1,0 +1,27 @@
+meta {
+  name: Update my account
+  type: http
+  seq: 2
+}
+
+patch {
+  url: http://localhost:3008/account/{{userId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "first": "Jennifer"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.first: eq Jennifer
+  res.body.last: eq Tutone
+}
+
+docs {
+  Changes the user that "Register" created. Fields that aren't sent keep their values.
+}

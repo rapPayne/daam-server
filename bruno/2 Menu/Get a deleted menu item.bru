@@ -1,0 +1,15 @@
+meta {
+  name: Get a deleted menu item
+  type: http
+  seq: 7
+}
+
+get {
+  url: http://localhost:3008/menuItems/{{menuItemId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}

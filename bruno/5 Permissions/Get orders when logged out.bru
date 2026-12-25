@@ -1,0 +1,23 @@
+meta {
+  name: Get orders when logged out
+  type: http
+  seq: 1
+}
+
+get {
+  url: http://localhost:3008/orders
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: none
+}
+
+assert {
+  res.status: eq 403
+}
+
+docs {
+  This request's own Authorization header replaces the collection's, so no token is sent.
+}
