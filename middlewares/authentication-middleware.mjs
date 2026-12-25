@@ -144,7 +144,8 @@ export function authRouter(app) {
       return;
     }
 
-    user = { id: getNextUserId(users), ...newUser, password: hashedPassword, adminUser: false, isServer: false };
+    // Our values come after ...newUser so a client can't choose its own id (and take over an account) or rights
+    user = { ...newUser, id: getNextUserId(users), password: hashedPassword, adminUser: false, isServer: false };
 
     db.users.push(user);
     saveDatabase(db);

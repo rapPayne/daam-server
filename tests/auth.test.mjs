@@ -50,6 +50,14 @@ test('register cannot create an admin or server', async (t) => {
   assert.equal(getUser(5).isServer, false);
 });
 
+test('register ignores an id sent by the client', async (t) => {
+  const api = await startApi(t);
+  const before = getUser(1);
+  assert.equal((await api('POST /register', { body: { ...newUser, id: 1 } })).body.id, 5);
+  assert.equal(getUser(5).username, 'new');
+  assert.deepEqual(getUser(1), before);
+});
+
 test('register requires a username and password', async (t) => {
   const api = await startApi(t);
   assert.equal((await api('POST /register', { body: { username: 'new' } })).status, 401);
@@ -139,10 +147,3 @@ for (const [route, options] of [
     assert.equal(readDb().menuItems[0].price, 99);
   });
 }
-
-// Known bugs. Each describes the correct behavior; remove "todo" once it's fixed.
-
-test('register ignores an id sent by the client', { todo: 'the client can take over an existing id' }, async (t) => {
-  const api = await startApi(t);
-  assert.equal((await api('POST /register', { body: { ...newUser, id: 1 } })).body.id, 5);
-});
