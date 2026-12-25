@@ -33,6 +33,17 @@ export const restoreMaskedValues = (oldUser, sent) => {
   return restored;
 };
 
+// Runs before the /users routes that save, so they never store a readable password.
+// Hashing here, before the route reads the database, also means other requests' changes aren't lost.
+export const hashSentPassword = async (req, res, next) => {
+  const { password } = req.body;
+  if (password === undefined || isMaskedPassword(password)) return next(); // No new password to hash
+  // bcrypt throws if the password isn't a string, which would crash the server
+  if (typeof password !== 'string') return res.status(400).send("Password must be text");
+  req.body.password = await bcrypt.hash(password, SALT_ROUNDS);
+  next();
+};
+
 /**
  * This middleware should be run on every request.
  * If the request has an authorization header, decode the JWT token and store the user in req.user.
@@ -71,8 +82,9 @@ export function authRouter(app) {
     // Find user by username only
     const user = users.find(u => u.username === username);
 
-    // bcrypt throws if the password isn't a string, which would crash the server
-    if (!user || typeof password !== 'string') {
+    // bcrypt throws if either password isn't a string, which would crash the server.
+    // The saved one can be missing if an admin created the user without a password.
+    if (typeof user?.password !== 'string' || typeof password !== 'string') {
       res.status(401).send("Bad username or password");
       return;
     }

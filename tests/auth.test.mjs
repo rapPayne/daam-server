@@ -128,6 +128,7 @@ test('sending our own masked response back keeps the real password and card numb
 for (const [route, options] of [
   ['POST /register', { body: newUser }],
   ['PATCH /account/1', { body: { password: 'changed' } }],
+  ['PATCH /users/1', { body: { password: 'changed' } }],
 ]) {
   test(`${route} does not undo a change made while it is hashing`, async (t) => {
     const api = await startApi(t, { skipAuth: true });

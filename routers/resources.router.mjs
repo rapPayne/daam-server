@@ -1,7 +1,7 @@
 // Plain list/get/create/update/delete routes for our collections.
 // Register this after the other routers so their special versions (like GET /orders) win.
 import { readDatabase, saveDatabase } from '../repository.mjs';
-import { sanitizeUserForResponse, restoreMaskedValues } from '../middlewares/authentication-middleware.mjs';
+import { sanitizeUserForResponse, restoreMaskedValues, hashSentPassword } from '../middlewares/authentication-middleware.mjs';
 
 // Who may do something. "id" is the record's id from the URL, if there is one.
 const anyone = null; // Not even logged in
@@ -30,6 +30,11 @@ const allow = (rule) => (req, res, next) => {
 }
 
 export const resourcesRouter = (app) => {
+  // Users need their passwords hashed. The routes below then save them.
+  app.post('/users', allow(collections.users.write), hashSentPassword);
+  app.patch('/users/:id', allow(collections.users.write), hashSentPassword);
+  app.put('/users/:id', allow(collections.users.write), hashSentPassword);
+
   // Categories are plain strings with no ids, so they can only be listed
   app.get('/categories', (req, res) => res.json(readDatabase().categories));
 

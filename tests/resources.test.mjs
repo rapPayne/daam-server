@@ -156,3 +156,36 @@ test('sending a masked user back to /users keeps the real password and card numb
     assert.deepEqual(readDb().users[0], { ...before, first: 'Changed' });
   }
 });
+
+const login = (api, username, password) => api('POST /login', { body: { username, password } });
+
+test('a user created through /users can log in', async (t) => {
+  const api = await startApi(t);
+  await api('POST /users', { as: 'admin', body: { username: 'new', password: 'secret' } });
+  assert.notEqual(readDb().users.at(-1).password, 'secret');
+  assert.equal((await login(api, 'new', 'secret')).status, 200);
+});
+
+for (const method of ['PATCH', 'PUT']) {
+  test(`${method} /users/:id can change a password`, async (t) => {
+    const api = await startApi(t);
+    await api(`${method} /users/1`, { as: 'admin', body: { username: 'me', password: 'changed' } });
+    assert.equal((await login(api, 'me', 'changed')).status, 200);
+    assert.equal((await login(api, 'me', 'pass')).status, 401);
+  });
+}
+
+test('/users rejects a non-text password', async (t) => {
+  const api = await startApi(t);
+  const before = readDb();
+  for (const route of ['POST /users', 'PATCH /users/1', 'PUT /users/1'])
+    for (const password of [123, null])
+      assert.equal((await api(route, { as: 'admin', body: { password } })).status, 400);
+  assert.deepEqual(readDb(), before);
+});
+
+test('logging in as a user who has no password is refused', async (t) => {
+  const api = await startApi(t);
+  await api('POST /users', { as: 'admin', body: { username: 'new' } });
+  assert.equal((await login(api, 'new', 'anything')).status, 401);
+});
