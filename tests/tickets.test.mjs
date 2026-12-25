@@ -3,6 +3,7 @@ process.env.TZ = 'America/Chicago'; // The date filter depends on the time zone,
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startApi, readDb, ids } from './helper.mjs';
+import { parseDay } from '../routers/showings.router.mjs';
 
 test('GET /reservations returns your own, or all for admins and skipAuth', async (t) => {
   const api = await startApi(t);
@@ -60,7 +61,43 @@ test('GET /showings/:id/reservations returns that showing\'s reservations', asyn
 
 test('GET /showings/:film_id/:date returns that film\'s showings for the day', async (t) => {
   const api = await startApi(t);
-  assert.deepEqual(ids((await api('GET /showings/1/2040-01-15T12:00:00')).body), [1]);
+  assert.deepEqual(ids((await api('GET /showings/1/2040-01-15')).body), [1]);
+});
+
+test('a showing belongs to its local day, from midnight to midnight', async (t) => {
+  const api = await startApi(t, { skipAuth: true });
+  // Chicago is 6 hours behind GMT in January
+  const times = ['2040-01-20T05:59:59Z', '2040-01-20T06:00:00Z', '2040-01-21T05:59:59Z', '2040-01-21T06:00:00Z'];
+  for (const showing_time of times) await api('POST /showings', { body: { film_id: 1, theater_id: 1, showing_time } });
+  assert.deepEqual(ids((await api('GET /showings/1/2040-01-20')).body), [5, 6]);
+});
+
+test('GET /showings/:film_id/:date accepts a date without a year', async (t) => {
+  const api = await startApi(t, { skipAuth: true });
+  const now = new Date();
+  await api('POST /showings', { body: { film_id: 1, theater_id: 1, showing_time: now } });
+  const monthDay = now.toLocaleDateString('en-CA').slice(5);
+  assert.deepEqual(ids((await api(`GET /showings/1/${monthDay}`)).body), [4]);
+});
+
+for (const date of ['2040-01-15T12:00:00', '2040-01-15T18:00:00.000Z', '01-15-2040', '1-5', '2040-1-5', '20400115', 'today', '2040-02-30', '2040-13-01', '02-30']) {
+  test(`GET /showings/:film_id/:date rejects ${date}`, async (t) => {
+    const api = await startApi(t);
+    const res = await api(`GET /showings/1/${date}`);
+    assert.equal(res.status, 400);
+    assert.match(res.body, /YYYY-MM-DD or MM-DD/);
+  });
+}
+
+test('a date without a year is this year, or next year if it was over six months ago', () => {
+  const december = new Date(2026, 11, 25);
+  assert.equal(parseDay('01-05', december), '2027-01-05');
+  assert.equal(parseDay('12-24', december), '2026-12-24');
+  assert.equal(parseDay('12-31', december), '2026-12-31');
+  assert.equal(parseDay('01-05', new Date(2026, 2, 1)), '2026-01-05');
+  assert.equal(parseDay('12-31', new Date(2026, 0, 2)), '2026-12-31');
+  assert.equal(parseDay('02-29', new Date(2027, 11, 25)), '2028-02-29'); // Leap year
+  assert.equal(parseDay('02-29', december), undefined);
 });
 
 test('owners can see their own reservation', async (t) => {
@@ -81,11 +118,4 @@ test('a reservation for a seat that does not exist still loads', async (t) => {
   const { status, body } = await api('GET /reservations/4', { as: 'me' });
   assert.equal(status, 200);
   assert.equal(body.seat, undefined);
-});
-
-// Known bugs. Each describes the correct behavior; remove "todo" once it's fixed.
-
-test('a plain date means that day in the server\'s time zone', { todo: 'read as UTC, so the US gets the day before' }, async (t) => {
-  const api = await startApi(t);
-  assert.deepEqual(ids((await api('GET /showings/1/2040-01-15')).body), [1]);
 });

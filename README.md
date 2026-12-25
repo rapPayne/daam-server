@@ -155,7 +155,7 @@ Starting with `--skipAuth` (as `npm start` does) allows everything. Creating, ch
 | GET | `/showings` | No | All movie showings |
 | GET | `/showings/:id` | No | Single showing |
 | GET | `/showings/:showing_id/reservations` | No | All reservations for a showing |
-| GET | `/showings/:film_id/:date` | No | Showings for a film on a date |
+| GET | `/showings/:film_id/:date` | No | Showings for a film on a date (`YYYY-MM-DD` or `MM-DD`) |
 
 ### Films
 
