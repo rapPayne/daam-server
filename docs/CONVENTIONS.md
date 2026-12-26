@@ -14,6 +14,7 @@ daam-server/
 ├── node_modules/              # Dependencies (don't commit)
 ├── public/                    # Static assets served by Express
 ├── routers/                   # Route handlers
+│   ├── auth.router.mjs
 │   ├── order.router.mjs
 │   ├── reservations.router.mjs
 │   ├── resources.router.mjs
@@ -22,6 +23,7 @@ daam-server/
 ├── app.mjs                    # Builds the app (middleware and routes)
 ├── database.json              # JSON database (generated, don't commit changes)
 ├── reloadDatabase.mjs         # Database seed script
+├── masking.mjs                # Hides passwords and card numbers in responses
 ├── repository.mjs             # Database access layer
 ├── package.json               # Project metadata & scripts
 └── README.md                  # User-facing documentation
@@ -57,28 +59,26 @@ order-router.mjs               ✗ (missing .router pattern)
 
 Pattern:
 ```javascript
+import express from 'express';
 import { readDatabase, saveDatabase } from '../repository.mjs';
 
-/**
- * Router description
- * @param {Express} app - Express application instance
- */
-export function resourceRouter(app) {
-  // GET endpoint
-  app.get('/resource', (req, res) => {
-    // Implementation
-  });
+// Router description
+export const resourceRouter = express.Router();
 
-  // POST endpoint
-  app.post('/resource', (req, res) => {
-    // Implementation
-  });
+// GET endpoint
+resourceRouter.get('/resource', (req, res) => {
+  // Implementation
+});
 
-  // PATCH endpoint
-  app.patch('/resource/:id', (req, res) => {
-    // Implementation
-  });
-}
+// POST endpoint
+resourceRouter.post('/resource', (req, res) => {
+  // Implementation
+});
+
+// PATCH endpoint
+resourceRouter.patch('/resource/:id', (req, res) => {
+  // Implementation
+});
 ```
 
 ### Middleware Files

@@ -39,7 +39,7 @@ const userId = req.params.id;
 
 ```javascript
 // Good
-export function authRouter(app) { /* ... */ }
+export const authRouter = express.Router();
 const makeJwtToken = (user) => jwt.sign(user, secret);
 
 // Acceptable for inline callbacks
@@ -159,11 +159,11 @@ console.error('Database error:', err);
 /**
  * This middleware should be run on every request.
  * If the request has an authorization header, decode the JWT token.
- * @param {function} app The express app itself
+ * @param {boolean} skipAuth Sets req.skipAuth, which tells the routes to allow everyone
  */
-export function authRouter(app) {
+export const authenticationMiddleware = (skipAuth) => (req, res, next) => {
   // ...
-}
+};
 ```
 
 ### TODO Comments
@@ -245,13 +245,12 @@ export const delayMiddleware = (ms) => {
 };
 ```
 
-### Router as Middleware
+### Routers
 ```javascript
-export function myRouter(app) {
-  app.get('/endpoint', (req, res) => {
-    // Handle request
-  });
-}
+export const myRouter = express.Router();
+myRouter.get('/endpoint', (req, res) => {
+  // Handle request
+});
 ```
 
 ## Testing Conventions

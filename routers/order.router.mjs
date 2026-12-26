@@ -1,13 +1,8 @@
 // This is for ordering FOOD items.
 // Reserving tickets is in reservations.router.mjs
+import express from 'express';
 import { readDatabase, saveDatabase } from '../repository.mjs';
-
-export const maskPan = (pan) => {
-  if (!pan) return '';
-  const digits = String(pan).replace(/\D/g, '');
-  if (digits.length <= 4) return digits;
-  return `**** **** **** ${digits.slice(-4)}`;
-};
+import { maskPan } from '../masking.mjs';
 
 const sanitizeOrder = (order) => ({
   ...order,
@@ -16,13 +11,6 @@ const sanitizeOrder = (order) => ({
     pan: maskPan(order.creditCard.pan),
   } : order.creditCard,
 });
-
-export const orderRouter = (app) => {
-  app.get("/orders", getOrdersRoute);
-  app.get("/orders/current", getCurrentOrdersRoute);
-  app.get("/orders/:id", getOrderRoute);
-  app.post("/placeOrder", placeOrderRoute);
-}
 
 const placeOrderRoute = (req, res) => {
   let user = req.user;
@@ -136,3 +124,10 @@ const getNextOrderId = (orders) =>
 function calculateTax(order) {
   return (order.items ?? order.cart ?? []).reduce((acc, item) => acc + item.price, 0) * .0825;
 }
+
+// These come last because the functions above must exist first
+export const orderRouter = express.Router();
+orderRouter.get("/orders", getOrdersRoute);
+orderRouter.get("/orders/current", getCurrentOrdersRoute);
+orderRouter.get("/orders/:id", getOrderRoute);
+orderRouter.post("/placeOrder", placeOrderRoute);

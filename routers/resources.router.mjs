@@ -1,7 +1,9 @@
 // Plain list/get/create/update/delete routes for our collections.
 // Register this after the other routers so their special versions (like GET /orders) win.
+import express from 'express';
 import { readDatabase, saveDatabase } from '../repository.mjs';
-import { sanitizeUserForResponse, restoreMaskedValues, hashSentPassword } from '../middlewares/authentication-middleware.mjs';
+import { sanitizeUserForResponse, restoreMaskedValues } from '../masking.mjs';
+import { hashSentPassword } from '../middlewares/authentication-middleware.mjs';
 
 // Who may do something. "id" is the record's id from the URL, if there is one.
 const anyone = null; // Not even logged in
@@ -27,25 +29,6 @@ const allow = (rule) => (req, res, next) => {
   if (!req.user) return res.status(403).send("Please log in first");
   if (!rule(req.user, req.params.id)) return res.status(401).send("You don't have permission to do that");
   next();
-}
-
-export const resourcesRouter = (app) => {
-  // Users need their passwords hashed. The routes below then save them.
-  app.post('/users', allow(collections.users.write), hashSentPassword);
-  app.patch('/users/:id', allow(collections.users.write), hashSentPassword);
-  app.put('/users/:id', allow(collections.users.write), hashSentPassword);
-
-  // Categories are plain strings with no ids, so they can only be listed
-  app.get('/categories', (req, res) => res.json(readDatabase().categories));
-
-  for (const [name, { read, write }] of Object.entries(collections)) {
-    app.get(`/${name}`, allow(read), (req, res) => res.json(readDatabase()[name].map(r => forResponse(name, r))));
-    app.get(`/${name}/:id`, allow(read), getOneRoute(name));
-    app.post(`/${name}`, allow(write), createRoute(name));
-    app.patch(`/${name}/:id`, allow(write), updateRoute(name, (old, changes) => ({ ...old, ...changes }))); // Keeps fields not sent
-    app.put(`/${name}/:id`, allow(write), updateRoute(name, (old, replacement) => replacement));            // Drops fields not sent
-    app.delete(`/${name}/:id`, allow(write), deleteRoute(name));
-  }
 }
 
 // Hides users' passwords and card numbers. Everything else is sent as is.
@@ -102,3 +85,22 @@ const deleteRoute = (name) => (req, res) => {
 // Highest id + 1. Number() because a client can choose a text id, and "200" + 1 is "2001".
 const getNextId = (records) =>
   records.reduce((highest, { id }) => (Number(id) > highest ? Number(id) : highest), 0) + 1;
+
+// These come last because the functions above must exist first
+export const resourcesRouter = express.Router();
+// Users need their passwords hashed. The routes below then save them.
+resourcesRouter.post('/users', allow(collections.users.write), hashSentPassword);
+resourcesRouter.patch('/users/:id', allow(collections.users.write), hashSentPassword);
+resourcesRouter.put('/users/:id', allow(collections.users.write), hashSentPassword);
+
+// Categories are plain strings with no ids, so they can only be listed
+resourcesRouter.get('/categories', (req, res) => res.json(readDatabase().categories));
+
+for (const [name, { read, write }] of Object.entries(collections)) {
+  resourcesRouter.get(`/${name}`, allow(read), (req, res) => res.json(readDatabase()[name].map(r => forResponse(name, r))));
+  resourcesRouter.get(`/${name}/:id`, allow(read), getOneRoute(name));
+  resourcesRouter.post(`/${name}`, allow(write), createRoute(name));
+  resourcesRouter.patch(`/${name}/:id`, allow(write), updateRoute(name, (old, changes) => ({ ...old, ...changes }))); // Keeps fields not sent
+  resourcesRouter.put(`/${name}/:id`, allow(write), updateRoute(name, (old, replacement) => replacement));            // Drops fields not sent
+  resourcesRouter.delete(`/${name}/:id`, allow(write), deleteRoute(name));
+}

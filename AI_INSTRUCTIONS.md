@@ -44,7 +44,8 @@ DAAM Server is a RESTful API server for a restaurant ordering application. It pr
 - `database.json` - JSON database (DO NOT edit directly in code)
 - `reloadDatabase.mjs` - Database initialization script
 - `middlewares/` - Custom middleware (auth, logging, delay)
-- `routers/` - Route handlers (orders, reservations, showings, and plain resources)
+- `masking.mjs` - Hides passwords and card numbers in responses
+- `routers/` - Route handlers (auth, orders, reservations, showings, and plain resources)
 - `initial_data/` - Seed data files
 - `public/` - Static assets
 - `bruno/` - Sample API requests for Bruno

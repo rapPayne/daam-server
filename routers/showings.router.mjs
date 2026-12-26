@@ -1,11 +1,5 @@
+import express from 'express';
 import { readDatabase } from '../repository.mjs';
-
-export const showingsRouter = (app) => {
-  // Remember, plain old showings routes for all verbs are in resources.router.mjs
-  app.get('/showings/:showing_id/reservations', getReservationsForAShowingRoute);
-  app.get('/showings/:film_id/:date', getShowingsForAFilmIdAndDate);
-}
-
 
 // Return all reservations for a given showingId
 const getReservationsForAShowingRoute = (req, res) => {
@@ -56,3 +50,9 @@ function guessYear(monthDay, now) {
   sixMonthsAgo.setMonth(now.getMonth() - 6);
   return `${thisYear}-${monthDay}` < toDay(sixMonthsAgo) ? thisYear + 1 : thisYear;
 }
+
+// These come last because the functions above must exist first
+export const showingsRouter = express.Router();
+// Remember, plain old showings routes for all verbs are in resources.router.mjs
+showingsRouter.get('/showings/:showing_id/reservations', getReservationsForAShowingRoute);
+showingsRouter.get('/showings/:film_id/:date', getShowingsForAFilmIdAndDate);

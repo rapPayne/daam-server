@@ -3,7 +3,8 @@ import express from 'express';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import { loggingMiddleware } from './middlewares/logging-middleware.mjs';
-import { authRouter } from './middlewares/authentication-middleware.mjs';
+import { authenticationMiddleware } from './middlewares/authentication-middleware.mjs';
+import { authRouter } from './routers/auth.router.mjs';
 import { orderRouter } from './routers/order.router.mjs';
 import { showingsRouter } from './routers/showings.router.mjs';
 import { reservationsRouter } from './routers/reservations.router.mjs';
@@ -13,7 +14,6 @@ import { delayMiddleware } from './middlewares/delay-middleware.mjs';
 // Options are parameters, not command line flags, so each test can choose its own.
 export function createApp({ skipAuth = false, delay = 0 } = {}) {
   const app = express();
-  app.skipAuth = skipAuth; // authRouter copies this to req.skipAuth
   app.set('json spaces', 2); // Indent JSON so it's easy to read
 
   // Order matters from here down.
@@ -34,12 +34,14 @@ export function createApp({ skipAuth = false, delay = 0 } = {}) {
   });
   app.use(cookieParser());
 
-  authRouter(app);         // Before the other routers because it sets req.user
-  orderRouter(app);        // For food ordering
-  reservationsRouter(app); // For ticket ordering
-  showingsRouter(app);
+  app.use(authenticationMiddleware(skipAuth)); // Before the routers because it sets req.user
+
+  app.use(authRouter);         // Login, register, and account
+  app.use(orderRouter);        // For food ordering
+  app.use(reservationsRouter); // For ticket ordering
+  app.use(showingsRouter);
   // TODO: Some labs use query features we don't support (_sort, _page, q, _expand, filtering...). Add them if they're needed.
-  resourcesRouter(app);    // Last, so it only handles what the others don't
+  app.use(resourcesRouter);    // Last, so it only handles what the others don't
 
   app.use((req, res) => res.status(404).json({})); // Nothing matched
 

@@ -37,12 +37,12 @@ The server uses Express middleware for cross-cutting concerns:
 
 Middleware execution order (in `app.mjs`):
 ```
-cors → urlRewrite → bodyParser → logging → delay? → static → noCache → cookieParser → auth
+cors → urlRewrite → bodyParser → logging → delay? → static → noCache → cookieParser → authentication → routers
 ```
 
 ### Router Pattern
 
-Custom routers handle specific domain logic:
+Each file in `routers/` exports an `express.Router()` for one area:
 - `authRouter` - Authentication endpoints (login, register, account)
 - `orderRouter` - Food order management
 - `reservationsRouter` - Movie ticket reservations
@@ -67,15 +67,15 @@ Client → POST /login
        → Token in Authorization header
        → Client stores token
        → Subsequent requests include: "Authorization: Bearer <token>"
-       → authRouter middleware validates JWT
+       → authenticationMiddleware validates JWT
        → req.user populated with decoded user data
 ```
 
 ### Order Flow
 ```
 Client → POST /placeOrder
-       → authRouter checks authentication
-       → orderRouter validates order data
+       → authenticationMiddleware sets req.user if logged in
+       → orderRouter creates the order
        → Order saved to database.json
        → Response sent to client
 ```
@@ -83,8 +83,7 @@ Client → POST /placeOrder
 ### Bypass Mode (Development)
 ```
 Server started with --skipAuth
-  → app.skipAuth = true
-  → req.skipAuth = true in middleware
+  → authenticationMiddleware sets req.skipAuth = true
   → Authorization checks skipped
   → All endpoints accessible
 ```
@@ -111,11 +110,10 @@ See README.md for detailed schema definitions.
 ### Current Implementation
 - JWT tokens for authentication
 - Bearer token in Authorization header
-- Password validation (plaintext - NOT production-ready)
+- Passwords hashed with bcrypt
 - User privilege separation (adminUser, isServer flags)
 
 ### Known Limitations (By Design - Educational Project)
-- Passwords stored in plaintext
 - Weak JWT secret (hardcoded)
 - No rate limiting
 - No input sanitization
@@ -128,8 +126,8 @@ See README.md for detailed schema definitions.
 
 ### Adding New Endpoints
 1. Create router in `/routers/[name].router.mjs`
-2. Export router function that takes `app` as parameter
-3. Import and call in `app.mjs`
+2. Export an `express.Router()` with your routes
+3. Add it in `app.mjs` with `app.use()`, before `resourcesRouter`
 4. Use `req.user` for authenticated user
 5. Use `req.skipAuth` to check bypass mode
 

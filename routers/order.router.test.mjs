@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { maskPan } from './order.router.mjs';
-import { sanitizeUserForResponse } from '../middlewares/authentication-middleware.mjs';
+import { maskPan, sanitizeUserForResponse } from '../masking.mjs';
 
 test('maskPan hides all but the last four digits', () => {
   assert.equal(maskPan('4532-1234-5678-9010'), '**** **** **** 9010');

@@ -1,5 +1,6 @@
 // This is for ordering FILM TICKETS.
 // Ordering food is in order.router.mjs
+import express from 'express';
 import { readDatabase, saveDatabase } from '../repository.mjs';
 
 /**
@@ -29,12 +30,6 @@ import { readDatabase, saveDatabase } from '../repository.mjs';
     },
   * We will be sending back an array of these.
 **/
-
-export const reservationsRouter = (app) => {
-  app.get("/reservations", getReservationsRoute);
-  app.get("/reservations/:id", getReservationRoute);
-  app.post("/buyTickets", buyTicketsRoute);
-}
 
 /**
  * Gets all reservations for a user.
@@ -168,3 +163,8 @@ const getReservationRoute = (req, res) => {
 const getNextReservationId = (reservations) =>
   reservations.reduce((prev, curr) => (prev > curr.id) ? prev : curr.id, 0) + 1;
 
+// These come last because the functions above must exist first
+export const reservationsRouter = express.Router();
+reservationsRouter.get("/reservations", getReservationsRoute);
+reservationsRouter.get("/reservations/:id", getReservationRoute);
+reservationsRouter.post("/buyTickets", buyTicketsRoute);

@@ -107,6 +107,38 @@ To enable full authentication:
 node apiServer.mjs
 ```
 
+## Middlewares and Routers
+
+Express passes each request through a list of functions, in the order `app.mjs` adds them with `app.use()`. There are two kinds:
+
+| | Middleware | Router |
+| --- | --- | --- |
+| **Job** | Does something to requests on their way through | Answers requests for certain URLs |
+| **Runs for** | Every request, unless it's added to a single route | Only requests that match its method and URL |
+| **Ends with** | `next()`, to pass the request on, or a response, to refuse it | A response, such as `res.json()` |
+| **Example** | Log the request, read the login token | Get the orders, buy tickets |
+| **Folder** | `middlewares/` | `routers/` |
+
+```javascript
+// A middleware
+export const loggingMiddleware = (req, res, next) => {
+  console.log(`Request: ${req.method} ${req.url}`);
+  next(); // Without this, the request would hang
+};
+
+// A router
+export const orderRouter = express.Router();
+orderRouter.get('/orders', getOrdersRoute);
+
+// app.mjs uses both. Order matters: middlewares first, so they run before the routes.
+app.use(loggingMiddleware);
+app.use(orderRouter);
+```
+
+They work together. `authenticationMiddleware` reads the token and sets `req.user`, then each route uses `req.user` to decide what to allow.
+
+**Which do I need?** To answer a new URL, add a route to a router. To do the same thing for many URLs, write a middleware.
+
 ## API Endpoints
 
 Starting with `--skipAuth` (as `npm start` does) allows everything. Creating, changing, or deleting films, theaters, showings, and reservations is for admins only.
