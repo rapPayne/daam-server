@@ -403,7 +403,6 @@ If code changes aren't reflected:
 
 This is an **educational/training project** with intentionally simplified security:
 
-- Passwords stored in plaintext (not production-ready)
 - Weak JWT secret (hardcoded)
 - No rate limiting
 - No input sanitization
