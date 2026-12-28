@@ -136,6 +136,23 @@ for (const cardField of ['creditCard', 'credit_card']) {
   });
 }
 
+test('account update refuses a username, email, or phone that someone else has', async (t) => {
+  const api = await startApi(t);
+  for (const body of [{ username: 'admin' }, { email: 'admin@example.com' }, { phone: '555-0004' }]) {
+    const res = await api('PATCH /account/1', { as: 'me', body });
+    assert.equal(res.status, 400);
+    assert.match(res.body, /already exists/);
+  }
+  assert.equal(getUser(1).username, 'me');
+});
+
+test('account update lets you send back your own username, email, and phone', async (t) => {
+  const api = await startApi(t);
+  const body = { username: 'me', email: 'me@example.com', phone: '555-0001', first: 'Joe' };
+  assert.equal((await api('PATCH /account/1', { as: 'me', body })).status, 200);
+  assert.equal(getUser(1).first, 'Joe');
+});
+
 test('account update is refused when logged out or for someone else', async (t) => {
   const api = await startApi(t);
   assert.equal((await api('PATCH /account/1', { body: account })).status, 403);

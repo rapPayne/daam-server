@@ -62,17 +62,9 @@ authRouter.post("/register", async (req, res) => {
   const db = readDatabase();
   const { users } = db;
 
-  if (users.some(u => u.username === username)) {
-    res.status(400).send(`${username} already exists. Login or register with a different username.`);
-    return;
-  }
-  // Email and phone are optional, so check them only if they were sent
-  if (email && users.some(u => u.email === email)) {
-    res.status(400).send(`${email} already exists. Login or register with a different email.`);
-    return;
-  }
-  if (phone && users.some(u => u.phone === phone)) {
-    res.status(400).send(`${phone} already exists. Login or register with a different phone.`);
+  const duplicate = findDuplicateField(users, newUser);
+  if (duplicate) {
+    res.status(400).send(`${newUser[duplicate]} already exists. Login or register with a different ${duplicate}.`);
     return;
   }
 
@@ -137,6 +129,13 @@ authRouter.patch("/account/:id", async (req, res) => {
     return;
   }
 
+  const otherUsers = db.users.filter(u => u.id !== userId); // Keeping your own username is fine
+  const duplicate = findDuplicateField(otherUsers, updatedUser);
+  if (duplicate) {
+    res.status(400).send(`${updatedUser[duplicate]} already exists. Please choose a different ${duplicate}.`);
+    return;
+  }
+
   // The card number can arrive in any of three places. A masked one counts as not sent.
   const sentPan = updatedUser.pan ?? updatedUser.creditCard?.pan ?? updatedUser.credit_card?.pan;
   const newPan = isMaskedPan(sentPan) ? undefined : sentPan;
@@ -144,10 +143,10 @@ authRouter.patch("/account/:id", async (req, res) => {
   // Any field that wasn't sent keeps its old value
   let newUser = {
     ...oldUser,
-    username: updatedUser.username ?? oldUser.username, //TODO: Make sure username isn't already taken
+    username: updatedUser.username ?? oldUser.username,
     password: newHash ?? oldUser.password,
-    email: updatedUser.email ?? oldUser.email, //TODO: Make sure email isn't already taken
-    phone: updatedUser.phone ?? oldUser.phone, //TODO: Make sure phone isn't already taken
+    email: updatedUser.email ?? oldUser.email,
+    phone: updatedUser.phone ?? oldUser.phone,
     first: updatedUser.first ?? oldUser.first,
     last: updatedUser.last ?? oldUser.last,
     imageUrl: updatedUser.imageUrl ?? oldUser.imageUrl,
@@ -172,6 +171,12 @@ authRouter.patch("/account/:id", async (req, res) => {
 function makeJwtToken(user) {
   return jwt.sign(sanitizeUserForResponse(user), jwtSecret);
 }
+
+// Returns the name of the first field that another user already has, such as "email".
+// Skips fields that weren't sent, because email and phone are optional.
+const findDuplicateField = (otherUsers, user) =>
+  ["username", "email", "phone"].find(field =>
+    user[field] && otherUsers.some(other => other[field] === user[field]));
 
 const getNextUserId = (users) =>
   users.reduce((prev, curr) => (prev > curr.id) ? prev : curr.id, 0) + 1;
