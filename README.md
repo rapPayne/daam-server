@@ -90,6 +90,8 @@ They work together. `authenticationMiddleware` reads the token and sets `req.use
 
 This is who may use each endpoint when permission checks are on. "Staff" means restaurant staff and admins.
 
+With permission checks off, `/orders` returns everyone's orders, but `/reservations` returns only your own if you're logged in. The labs need it this way.
+
 ### Accounts
 
 | Method | Endpoint | Who | Description |

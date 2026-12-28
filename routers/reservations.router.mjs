@@ -33,25 +33,16 @@ import { requireLogin } from '../middlewares/authentication-middleware.mjs';
 **/
 
 /**
- * Gets all reservations for a user.
+ * Gets your own reservations. Admins get everyone's.
+ * With --skipAuth, a logged-in user still gets only their own, unlike orders, where everyone sees
+ * them all. That's on purpose: the labs need "my reservations", but start with everyone's orders.
  */
 const getReservationsRoute = (req, res) => {
-  let user = req.user;
+  const user = req.user;
   console.log("Getting reservations for user", user?.id);
   const reservations = readDatabase().reservations;
-  if (user?.adminUser) {
-    res.send(reservations);
-    return;
-  }
-  if (user) {
-    const userReservations = reservations.filter(r => r.user_id === user?.id);
-    res.send(userReservations);
-    return;
-  }
-  if (req.skipAuth) {
-    res.send(reservations);
-    return;
-  }
+  const seesAll = !user || user.adminUser; // No user means --skipAuth, or requireLogin would have refused
+  res.send(seesAll ? reservations : reservations.filter(r => r.user_id === user.id));
 }
 
 /**

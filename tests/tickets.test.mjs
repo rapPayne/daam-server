@@ -14,6 +14,12 @@ test('GET /reservations returns your own, or all for admins and skipAuth', async
   assert.deepEqual(ids((await open('GET /reservations')).body), [1, 2, 3]);
 });
 
+test('with skipAuth, a logged-in user gets everyone\'s orders but only their own reservations, as the labs need', async (t) => {
+  const api = await startApi(t, { skipAuth: true });
+  assert.deepEqual(ids((await api('GET /orders', { as: 'other' })).body), [1, 2, 3]);
+  assert.deepEqual(ids((await api('GET /reservations', { as: 'other' })).body), [2, 3]);
+});
+
 test('GET /reservations/:id includes the film, showing, theater, and seat', async (t) => {
   const api = await startApi(t);
   const { status, body } = await api('GET /reservations/1', { as: 'admin' });

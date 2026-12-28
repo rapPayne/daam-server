@@ -57,6 +57,12 @@ const placeOrderRoute = (req, res) => {
   res.status(200).send({ message: "Order placed", id: orderId });
 }
 
+// Staff see every order. Everyone else sees only their own.
+// With --skipAuth, everyone sees every order, because the labs start that way.
+// Reservations work differently. See getReservationsRoute.
+const canSeeOrder = (req, order) =>
+  req.skipAuth || req.user.adminUser || req.user.isServer || order.userId === req.user.id;
+
 /**
  * Gets a single order by id. Appends the full menuItems to the order.
  */
@@ -74,40 +80,24 @@ const getOrderRoute = (req, res) => {
   order.items = order.items?.map(item => ({
     ...menuItems.find(mi => mi.id === item.itemId), ...item  // The order's own values win, such as the price paid
   }));
-  if (req.skipAuth || user?.adminUser || user?.isServer || order?.userId === +user?.id)
+  if (canSeeOrder(req, order))
     res.send(sanitizeOrder(order));
   else {
     res.status(403).send("That's not your order. You can't see it.")
   }
 }
 
-/**
- * All orders that are not complete from all users. This is great
- * for managers, servers, and the kitchen.
- */
-const getCurrentOrdersRoute = (req, res) => {
-  let user = req.user;
-  console.log("user id is", user?.id)
-  const orders = readDatabase().orders.filter(o => o.status !== "completed");
-  const visibleOrders = (req.skipAuth || user?.adminUser || user?.isServer)
-    ? orders
-    : orders.filter(o => o.userId === +user?.id);
-  res.send(visibleOrders.map(sanitizeOrder));
-}
-
-/**
- * Orders for the current user. If the user is an admin user, it
- * returns all orders for all users.
- */
+// All the orders this person can see
 const getOrdersRoute = (req, res) => {
-  let user = req.user;
-  const orders = readDatabase().orders;
-  const visibleOrders = (req.skipAuth || user?.adminUser || user?.isServer)
-    ? orders
-    : orders.filter(o => o.userId === +user?.id);
-  res.send(visibleOrders.map(sanitizeOrder));
+  const orders = readDatabase().orders.filter(o => canSeeOrder(req, o));
+  res.send(orders.map(sanitizeOrder));
 }
 
+// The same, without completed orders. This is great for managers, servers, and the kitchen.
+const getCurrentOrdersRoute = (req, res) => {
+  const orders = readDatabase().orders.filter(o => canSeeOrder(req, o) && o.status !== "completed");
+  res.send(orders.map(sanitizeOrder));
+}
 
 function calculateTax(order) {
   const items = order.items ?? order.cart ?? [];
