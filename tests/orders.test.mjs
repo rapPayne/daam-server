@@ -4,7 +4,7 @@ import { startApi, readDb, ids } from './helper.mjs';
 
 test('GET /orders returns your own orders, or all for staff', async (t) => {
   const api = await startApi(t);
-  assert.equal((await api('GET /orders')).status, 403);
+  assert.equal((await api('GET /orders')).status, 401);
   assert.deepEqual(ids((await api('GET /orders', { as: 'me' })).body), [1, 3]);
   assert.deepEqual(ids((await api('GET /orders', { as: 'server1' })).body), [1, 2, 3]);
   assert.deepEqual(ids((await api('GET /orders', { as: 'admin' })).body), [1, 2, 3]);
@@ -12,7 +12,7 @@ test('GET /orders returns your own orders, or all for staff', async (t) => {
 
 test('GET /orders/current leaves out completed orders', async (t) => {
   const api = await startApi(t);
-  assert.equal((await api('GET /orders/current')).status, 403);
+  assert.equal((await api('GET /orders/current')).status, 401);
   assert.deepEqual(ids((await api('GET /orders/current', { as: 'me' })).body), [1]);
   assert.deepEqual(ids((await api('GET /orders/current', { as: 'server1' })).body), [1, 2]);
   assert.deepEqual(ids((await api('GET /orders/current', { as: 'admin' })).body), [1, 2]);
@@ -20,7 +20,7 @@ test('GET /orders/current leaves out completed orders', async (t) => {
 
 test('GET /orders/:id is for the owner and staff', async (t) => {
   const api = await startApi(t);
-  assert.equal((await api('GET /orders/1')).status, 403);
+  assert.equal((await api('GET /orders/1')).status, 401);
   assert.equal((await api('GET /orders/1', { as: 'other' })).status, 403);
   assert.equal((await api('GET /orders/99', { as: 'me' })).status, 404);
   for (const as of ['me', 'server1', 'admin'])

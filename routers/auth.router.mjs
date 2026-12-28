@@ -47,7 +47,7 @@ authRouter.post("/register", async (req, res) => {
   console.log('hit register', newUser) // Shows the whole record for class demos
 
   if (!username || !password) {
-    res.status(401).send(`Username and password are needed to register`);
+    res.status(400).send(`Username and password are needed to register`);
     return;
   }
   // bcrypt throws if the password isn't a string, which would crash the server
@@ -101,7 +101,7 @@ authRouter.patch("/account/:id", requireLogin, async (req, res) => {
   let user = req.user;  // Get the authenticated user (set in the auth middleware from JWT)
   console.log("Updating account info for user", userId);
   if ((user?.id !== userId) && !req.skipAuth) {
-    res.status(401).send(`You can only update info for account ${user?.id}`)
+    res.status(403).send(`You can only update info for account ${user?.id}`)
     return;
   }
 

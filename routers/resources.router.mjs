@@ -26,8 +26,8 @@ const collections = {
 // Runs before a route and refuses anyone the rule doesn't allow. --skipAuth allows everyone.
 const allow = (rule) => (req, res, next) => {
   if (rule === anyone || req.skipAuth) return next();
-  if (!req.user) return res.status(403).send("Please log in first");
-  if (!rule(req.user, req.params.id)) return res.status(401).send("You don't have permission to do that");
+  if (!req.user) return res.status(401).send("Please log in first");
+  if (!rule(req.user, req.params.id)) return res.status(403).send("You don't have permission to do that");
   next();
 }
 

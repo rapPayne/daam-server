@@ -7,7 +7,7 @@ import { parseDay } from '../routers/showings.router.mjs';
 
 test('GET /reservations returns your own, or all for admins and skipAuth', async (t) => {
   const api = await startApi(t);
-  assert.equal((await api('GET /reservations')).status, 403);
+  assert.equal((await api('GET /reservations')).status, 401);
   assert.deepEqual(ids((await api('GET /reservations', { as: 'other' })).body), [2, 3]);
   assert.deepEqual(ids((await api('GET /reservations', { as: 'admin' })).body), [1, 2, 3]);
   const open = await startApi(t, { skipAuth: true });
@@ -33,7 +33,7 @@ test('GET /reservations/:id includes the film, showing, theater, and seat', asyn
 
 test('GET /reservations/:id refuses strangers and unknown ids', async (t) => {
   const api = await startApi(t);
-  assert.equal((await api('GET /reservations/1')).status, 403);
+  assert.equal((await api('GET /reservations/1')).status, 401);
   assert.equal((await api('GET /reservations/1', { as: 'other' })).status, 403);
   assert.equal((await api('GET /reservations/99', { as: 'me' })).status, 404);
   const open = await startApi(t, { skipAuth: true });

@@ -29,7 +29,7 @@ export const authenticationMiddleware = (skipAuth) => (req, res, next) => {
 
 // Add this to any route that needs a logged-in user. --skipAuth allows everyone.
 export const requireLogin = (req, res, next) => {
-  if (!req.user && !req.skipAuth) return res.status(403).send("Please log in first");
+  if (!req.user && !req.skipAuth) return res.status(401).send("Please log in first");
   next();
 };
 

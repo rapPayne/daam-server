@@ -103,7 +103,7 @@ test('a new order survives a menu item change', async (t) => {
   assert.deepEqual(ids(readDb().orders), [1, 2, 3, 4]);
 });
 
-// Who may call each route: [route, body, everyone allowed]. Logged out is 403, not permitted is 401.
+// Who may call each route: [route, body, everyone allowed]. Logged out is 401, not permitted is 403.
 const everyone = [undefined, 'me', 'other', 'server1', 'admin'];
 const rules = [
   ...['categories', 'menuItems', 'films', 'theaters', 'showings'].map(name => [`GET /${name}`, undefined, everyone]),
@@ -123,7 +123,7 @@ for (const [route, body, allowed] of rules) {
       if (allowed.includes(as)) {
         assert.ok(status < 300, `${as} got ${status}`);
       } else {
-        assert.equal(status, as ? 401 : 403, `${as} got ${status}`);
+        assert.equal(status, as ? 403 : 401, `${as} got ${status}`);
         assert.deepEqual(readDb(), before);
       }
     }

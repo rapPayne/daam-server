@@ -40,7 +40,7 @@ test('login rejects a missing or non-text password', async (t) => {
 
 test('an invalid token counts as logged out', async (t) => {
   const api = await startApi(t);
-  assert.equal((await api('GET /orders', { headers: { Authorization: 'Bearer junk' } })).status, 403);
+  assert.equal((await api('GET /orders', { headers: { Authorization: 'Bearer junk' } })).status, 401);
 });
 
 test('register saves the user with a hashed password and logs them in', async (t) => {
@@ -100,8 +100,8 @@ test('register ignores an id sent by the client', async (t) => {
 
 test('register requires a username and password', async (t) => {
   const api = await startApi(t);
-  assert.equal((await api('POST /register', { body: { username: 'new' } })).status, 401);
-  assert.equal((await api('POST /register', { body: { password: 'secret' } })).status, 401);
+  assert.equal((await api('POST /register', { body: { username: 'new' } })).status, 400);
+  assert.equal((await api('POST /register', { body: { password: 'secret' } })).status, 400);
 });
 
 for (const [field, value] of Object.entries({ username: 'me', email: 'me@example.com', phone: '555-0001' })) {
@@ -155,8 +155,8 @@ test('account update lets you send back your own username, email, and phone', as
 
 test('account update is refused when logged out or for someone else', async (t) => {
   const api = await startApi(t);
-  assert.equal((await api('PATCH /account/1', { body: account })).status, 403);
-  assert.equal((await api('PATCH /account/2', { as: 'me', body: account })).status, 401);
+  assert.equal((await api('PATCH /account/1', { body: account })).status, 401);
+  assert.equal((await api('PATCH /account/2', { as: 'me', body: account })).status, 403);
 });
 
 test('skipAuth allows updating any account that exists', async (t) => {

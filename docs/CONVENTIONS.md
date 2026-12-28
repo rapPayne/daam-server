@@ -23,7 +23,7 @@ const getThingRoute = (req, res) => {
     return;
   }
   if (!req.skipAuth && !req.user.adminUser && thing.userId !== req.user.id) {
-    res.status(401).send("That's not yours");
+    res.status(403).send("That's not yours");
     return;
   }
   res.send(thing);

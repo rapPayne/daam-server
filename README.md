@@ -194,12 +194,10 @@ The response has one reservation per seat:
 | 200 | Success |
 | 201 | Created |
 | 400 | The request is invalid |
-| 401 | Wrong username or password, or you don't have permission |
-| 403 | You need to log in |
+| 401 | You need to log in, or your username or password is wrong |
+| 403 | You're logged in, but you don't have permission |
 | 404 | Not found |
 | 500 | Server error |
-
-`/orders/:id` and `/reservations/:id` send 403 when the record isn't yours.
 
 ## Data and Static Files
 

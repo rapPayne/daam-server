@@ -51,7 +51,7 @@ async function runApiServer(t, ...flags) {
   return `http://localhost:${server.address().port}`;
 }
 
-for (const [flags, status] of [[[], 403], [['--skipAuth'], 200], [['-s', '-d', '1'], 200], [['--delay', 'junk'], 403]]) {
+for (const [flags, status] of [[[], 401], [['--skipAuth'], 200], [['-s', '-d', '1'], 200], [['--delay', 'junk'], 401]]) {
   test(`apiServer.mjs ${flags.join(' ')} answers GET /orders with ${status}`, async (t) => {
     const url = await runApiServer(t, ...flags);
     assert.equal((await fetch(`${url}/orders`)).status, status);
