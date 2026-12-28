@@ -124,7 +124,10 @@ const getNextOrderId = (orders) =>
   orders.reduce((prev, curr) => (prev > curr.id) ? prev : curr.id, 0) + 1;
 
 function calculateTax(order) {
-  return (order.items ?? order.cart ?? []).reduce((acc, item) => acc + item.price, 0) * .0825;
+  const items = order.items ?? order.cart ?? [];
+  // Number() because prices from a form arrive as text, and "5" + "6" is "56"
+  const subtotal = items.reduce((sum, item) => sum + Number(item.price ?? 0), 0);
+  return +(subtotal * 0.0825).toFixed(2); // 8.25%, rounded to cents
 }
 
 // These come last because the functions above must exist first

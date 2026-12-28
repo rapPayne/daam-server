@@ -68,11 +68,17 @@ test('POST /placeOrder saves the order with tax and without the CVV', async (t) 
 
   const { orderTime, tax, ...order } = readDb().orders.at(-1);
   assert.ok(!isNaN(Date.parse(orderTime)));
-  assert.ok(Math.abs(tax - 15 * .0825) < 1e-9);
+  assert.equal(tax, 1.24); // 8.25% of 15, rounded to cents
   assert.deepEqual(order, {
     id: 4, userId: 1, location: 'Table 5', area: 'patio', tip: 2, status: 'new', items,
     creditCard: { pan: '4111', expiryMonth: 1, expiryYear: 2040 },
   });
+});
+
+test('POST /placeOrder taxes prices sent as text, and counts a missing price as 0', async (t) => {
+  const api = await startApi(t);
+  await api('POST /placeOrder', { body: { items: [{ price: '5' }, { price: '6' }, {}] } });
+  assert.equal(readDb().orders.at(-1).tax, 0.91);
 });
 
 test('POST /placeOrder uses the saved card when sent its masked number', async (t) => {
