@@ -1,11 +1,10 @@
 import { faker } from '@faker-js/faker';
 import fs from 'fs';
 import bcrypt from 'bcrypt';
+import { dbFile } from './repository.mjs';
+import { SALT_ROUNDS } from './middlewares/authentication-middleware.mjs';
 
 // Config values
-const SALT_ROUNDS = 10;
-const dbFileName = "./database.json";
-const imageServer = ``;
 const startingUserId = 1077;
 const howManyUsers = 100;
 const howManyMenuItems = 20;
@@ -19,7 +18,6 @@ const todayInMS = (new Date()).getTime();
 const yesterdayInMS = todayInMS - oneDayInMS;
 
 // Utility functions
-String.prototype.toTitleCase = function () { return this.charAt(0).toLocaleUpperCase() + this.substring(1) };
 const loadFromJSON = (filename) => JSON.parse(fs.readFileSync(filename));
 
 // Setup
@@ -35,7 +33,7 @@ const db = {};
 // Create some users
 db.users = [];
 db.users.push(...initialUsers);
-for (let i = startingUserId; i <= startingUserId + howManyUsers; i++) {
+for (let i = startingUserId; i < startingUserId + howManyUsers; i++) {
   db.users.push(makeRandomUser(i))
 }
 
@@ -83,7 +81,7 @@ db.showings = makeShowings(db.films, db.theaters);
 db.reservations = makeReservations(db.users, db.theaters, db.showings)
 
 // save database file
-fs.writeFileSync(dbFileName, JSON.stringify(db, null, 2))
+fs.writeFileSync(dbFile, JSON.stringify(db, null, 2))
 //////////////////////////////////////////////////////////////
 // Functions
 //////////////////////////////////////////////////////////////
@@ -121,7 +119,7 @@ function makeOrder(id, type) {
     location: `Table ${Math.floor(Math.random() * 50) + 1}`,  // Random table number between 1 and 50
     tax: +(subTotal * 0.0825).toFixed(2), // 8.25% tax
     tip: +(subTotal * 0.20).toFixed(2),  // 20% tip
-    creditCard: { ...user.creditCard },  // Random number between 100&999
+    creditCard: { ...user.creditCard }, // A copy of the user's card
     items,
     status: "completed",
   }
@@ -143,7 +141,7 @@ function makeMenuItem(id) {
     description: faker.food.description(),
     category: categories[Math.floor(Math.random() * categories.length)],
     price: +(Math.random() * 12 + 3).toFixed(2),
-    imageUrl: `${imageServer}/images/food/${foodImageFiles[Math.floor(Math.random() * foodImageFiles.length)]}`,
+    imageUrl: `/images/food/${foodImageFiles[Math.floor(Math.random() * foodImageFiles.length)]}`,
     available: true,
   }
   return menuItem;
@@ -172,6 +170,7 @@ function makeRandomUser(id = 0) {
     imageUrl: `https://randomuser.me/api/portraits/${imgGender}/${randomImageNumber}.jpg`,
     creditCard: card,
     adminUser: false,
+    isServer: false,
   }
   return person;
 }
@@ -203,7 +202,7 @@ function addSeatsToTheaters(theaters) {
       table.seats = [];
       const numberOfSeatsAtThisTable = numbersOfSeatsArray[Math.floor(Math.random() * numbersOfSeatsArray.length)];
       for (let seat_number = 1; seat_number <= numberOfSeatsAtThisTable; seat_number++) {
-        const seat = { id, table_id: table._id, seat_number, price: 10.75 };
+        const seat = { id, seat_number, price: 10.75 };
         table.seats.push(seat); // Add this seat to the table.
         id++;
       }
@@ -225,7 +224,6 @@ function makeShowings(films, theaters) {
     for (let day = yesterdayInMS; day <= lastDayInMS; day += oneDayInMS) {
       const theDay = new Date(day).setHours(0, 0, 0, 0);
       const midnightLocalTime = new Date(day).setHours(23, 59);
-      //console.log(`Showing Times:`, film.id, randomStartTime, midnightLocalTime)
       for (let showing_time = getRandomStartTime(theDay, 11, 14); showing_time < midnightLocalTime; showing_time = getNextStartingTime(showing_time, film.runtime)) {
         const showing = { id: showingId++, film_id: film.id, theater_id, showing_time };
         showings.push(showing);
@@ -274,16 +272,13 @@ function getRecentDate(withinDays) {
   const recentDate = Date.now() - milliseconds;
   return new Date(recentDate);
 }
-// Returns a *UTC* time between the *local* hours passed in.
+// Returns a random time on that date between the two hours, on a quarter hour
 function getRandomStartTime(date, earliestHour, latestHour) {
-  let newDate = new Date(date);
-  //const tzOffsetInMS = newDate.getTimezoneOffset() * 60 * 1000;
-  const tzOffsetInMS = 0;
+  const newDate = new Date(date);
   const minutes = [0, 15, 30, 45];
   const randomHour = Math.floor(Math.random() * (latestHour - earliestHour) + earliestHour);
   const randomMinutes = minutes[Math.floor(Math.random() * minutes.length)];
   newDate.setHours(randomHour, randomMinutes);
-  newDate = new Date(newDate.getTime() + tzOffsetInMS);
   return newDate;
 }
 function getNextStartingTime(lastStartingTime, runtimeinMinutes = 90) {
