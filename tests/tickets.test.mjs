@@ -54,6 +54,21 @@ test('POST /buyTickets buys nothing if any seat is already taken for that showin
   assert.equal((await api('POST /buyTickets', { body: { showing_id: 2, seats: [3] } })).status, 200); // Free at another showing
 });
 
+test('POST /buyTickets refuses a showing that does not exist', async (t) => {
+  const api = await startApi(t);
+  assert.equal((await api('POST /buyTickets', { body: { showing_id: 999, seats: [2] } })).status, 404);
+  assert.equal((await api('POST /buyTickets', { body: { seats: [2] } })).status, 404);
+  assert.equal(readDb().reservations.length, 3);
+});
+
+test('POST /buyTickets accepts a showing id sent as text', async (t) => {
+  const api = await startApi(t);
+  await api('POST /buyTickets', { as: 'me', body: { showing_id: '2', seats: [2] } });
+  const { status, body } = await api('GET /reservations/4', { as: 'me' });
+  assert.equal(status, 200);
+  assert.equal(body.showing.id, 2);
+});
+
 test('POST /buyTickets works logged out, and reserves nothing without seats', async (t) => {
   const api = await startApi(t);
   assert.equal((await api('POST /buyTickets', { body: { showing_id: 2, seats: [2] } })).body[0].user_id, undefined);

@@ -63,10 +63,14 @@ const getReservationsRoute = (req, res) => {
  */
 const buyTicketsRoute = (req, res) => {
   let user = req.user;
-  let showing_id = req.body.showing_id;
+  const showing_id = +req.body.showing_id; // + makes it a number, even if it was sent as text
   console.log("Buying tickets", req.body);
 
   const db = readDatabase();
+  if (!db.showings.some(s => s.id === showing_id)) {
+    res.status(404).send("Showing not found");
+    return;
+  }
   // If any seat is taken, buy none of them
   const isTaken = db.reservations.some(r => r.showing_id === showing_id && req.body.seats?.includes(r.seat_id));
   if (isTaken) {
