@@ -6,7 +6,7 @@ A REST API for the **Dinner-and-a-Movie** (DAAM) restaurant and cinema app. Orde
 
 ## Quick Start
 
-You need Node.js 18.11 or later.
+You need Node.js 20.19 or later.
 
 ```bash
 npm install
