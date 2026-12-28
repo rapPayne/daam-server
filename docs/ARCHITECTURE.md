@@ -1,175 +1,51 @@
-# DAAM Server Architecture
+# Architecture
 
-## System Overview
+An Express app that keeps its data in one JSON file.
 
-DAAM Server is a RESTful API server built on Express, providing a mock backend for restaurant ordering and movie ticket reservation applications.
+## Files
 
-## Technology Stack
+| File or folder | Job |
+| --- | --- |
+| `apiServer.mjs` | Reads the command line flags and starts the server |
+| `app.mjs` | Builds the app from middlewares and routers |
+| `middlewares/` | Logging, delay, and authentication |
+| `routers/` | The routes, grouped by area |
+| `repository.mjs` | Reads and saves the database |
+| `masking.mjs` | Hides passwords and card numbers |
+| `initial_data/`, `reloadDatabase.mjs` | Create `database.json` |
+| `loadPostgres.mjs` | Copies `database.json` to PostgreSQL |
+| `public/` | Static files, such as images |
+| `tests/` | Automated tests |
+| `bruno/` | Sample requests for demonstrations |
 
-### Core
-- **Node.js**: v18.11+ (ES Modules)
-- **Express.js**: v4 - Web framework
+## What happens to a request
 
-### Authentication & Security
-- **jsonwebtoken**: v9.0.1 - JWT token generation and validation
-- **cookie-parser**: v1.4.6 - Cookie parsing middleware
+`app.mjs` sets this order:
 
-### Middleware
-- **cors**: v2.8.5 - Cross-origin resource sharing
+1. Allow calls from any site (CORS)
+1. Remove `/api` from the start of the URL, so `/api/films` and `/films` are the same
+1. Parse the body
+1. Log the request, then delay it if `--delay` is on
+1. Send a static file, if the URL matches one in `public/`
+1. Tell browsers not to cache the response
+1. Read the login token and set `req.user`
+1. Run the matching route
 
-### Development
-- **@faker-js/faker**: v9.7.0 - Mock data generation
-- **chance**: v1.1.8 - Random data generation
+The README explains [middlewares and routers](../README.md#middlewares-and-routers).
 
-## Architecture Patterns
+## Authentication
 
-### Middleware Pattern
+`/login` returns a signed token (JWT) holding the user. The client sends it with each request, and `authenticationMiddleware` puts the user in `req.user`. The middleware never refuses a request. Each route decides what to allow.
 
-The server uses Express middleware for cross-cutting concerns:
+`--skipAuth` sets `req.skipAuth`, which tells the routes to allow everyone.
 
-1. **CORS** - Allows all origins (`*`) for development flexibility
-2. **URL Rewriting** - Maps `/api/*` to `/*` for cleaner URLs
-3. **Body Parser** - Parses JSON request bodies
-4. **Logging** - Custom logging middleware for request tracking
-5. **Delay** - Optional artificial delay for network simulation
-6. **Cookie Parser** - Parses cookies from requests
-7. **Authentication** - JWT validation on every request
+## Data
 
-Middleware execution order (in `app.mjs`):
-```
-cors → urlRewrite → bodyParser → logging → delay? → static → noCache → cookieParser → authentication → routers
-```
+`repository.mjs` reads the whole file each time a route needs data, and writes the whole file on each save. Set the `DB_FILE` environment variable to use a different file, as the tests do.
 
-### Router Pattern
+## Adding things
 
-Each file in `routers/` exports an `express.Router()` for one area:
-- `authRouter` - Authentication endpoints (login, register, account)
-- `orderRouter` - Food order management
-- `reservationsRouter` - Movie ticket reservations
-- `showingsRouter` - Movie showing information
-- `resourcesRouter` - Plain list/get/create/update/delete routes for every collection
-
-### Repository Pattern
-
-`repository.mjs` provides database access abstraction:
-- `readDatabase()` - Loads database.json
-- `saveDatabase(data)` - Persists changes to database.json
-
-This keeps data access logic separate from business logic.
-
-## Data Flow
-
-### Authentication Flow
-```
-Client → POST /login
-       → authRouter validates credentials
-       → JWT token generated
-       → Token in Authorization header
-       → Client stores token
-       → Subsequent requests include: "Authorization: Bearer <token>"
-       → authenticationMiddleware validates JWT
-       → req.user populated with decoded user data
-```
-
-### Order Flow
-```
-Client → POST /placeOrder
-       → authenticationMiddleware sets req.user if logged in
-       → orderRouter creates the order
-       → Order saved to database.json
-       → Response sent to client
-```
-
-### Bypass Mode (Development)
-```
-Server started with --skipAuth
-  → authenticationMiddleware sets req.skipAuth = true
-  → Authorization checks skipped
-  → All endpoints accessible
-```
-
-## Database Schema
-
-### Physical Storage
-- Single JSON file: `database.json`
-- Read on every request and saved after every change, by `repository.mjs`
-- Never `await` between `readDatabase()` and `saveDatabase()`, or other requests' changes are lost
-
-### Collections
-- `users` - User accounts, authentication, profiles
-- `menuItems` - Restaurant menu with pricing
-- `oldOrders` - Historical food orders (read-only via GET)
-- `orders` - Active food orders (full CRUD)
-- `showings` - Movie showings schedule
-- `reservations` - Movie ticket reservations
-
-See README.md for detailed schema definitions.
-
-## Security Considerations
-
-### Current Implementation
-- JWT tokens for authentication
-- Bearer token in Authorization header
-- Passwords hashed with bcrypt
-- User privilege separation (adminUser, isServer flags)
-
-### Known Limitations (By Design - Educational Project)
-- Weak JWT secret (hardcoded)
-- No rate limiting
-- No input sanitization
-- No HTTPS enforcement
-- CORS set to allow all origins
-
-**These are acceptable for a training/educational environment but would need hardening for production.**
-
-## Extensibility
-
-### Adding New Endpoints
-1. Create router in `/routers/[name].router.mjs`
-2. Export an `express.Router()` with your routes
-3. Add it in `app.mjs` with `app.use()`, before `resourcesRouter`
-4. Use `req.user` for authenticated user
-5. Use `req.skipAuth` to check bypass mode
-
-### Adding Middleware
-1. Create in `/middlewares/[name]-middleware.mjs`
-2. Export middleware function
-3. Add to middleware chain in `app.mjs` (order matters!)
-
-### Modifying Database Schema
-1. Update seed data in `/initial_data/`
-2. Update `reloadDatabase.mjs` generation logic
-3. Run `npm run load-db`
-4. Update README.md schema documentation
-
-## Configuration
-
-### Command Line Arguments
-- `--skipAuth` or `-s` - Bypass all authentication
-- `--delay <ms>` or `-d <ms>` - Add artificial delay to responses
-
-### Port
-- Default: 3008
-- Hardcoded in `apiServer.mjs` (could be environment variable)
-
-### Database Path
-- Default: `./database.json` (relative to project root)
-- Configured in `repository.mjs`; override with the `DB_FILE` environment variable
-
-## Development vs Production
-
-### Development Mode (Default npm scripts)
-```bash
-npm start  # → node apiServer.mjs --skipAuth
-npm run watch  # → node --watch apiServer.mjs --skipAuth
-```
-- No authentication required
-- Easy testing
-- Auto-reload with --watch
-
-### Production Mode
-```bash
-node apiServer.mjs
-```
-- Full authentication required
-- Secure by default
+- **A collection with ordinary routes:** Add it to `collections` in `routers/resources.router.mjs`.
+- **A special route:** Add it to the matching router. If you create a router, add it in `app.mjs` before `resourcesRouter`.
+- **A middleware:** Add it in `app.mjs`. Order matters.
+- **A field or collection:** Update `initial_data/` or `reloadDatabase.mjs`, `loadPostgres.mjs`, and [DATABASE.md](../DATABASE.md). Then run `npm run load-db`.

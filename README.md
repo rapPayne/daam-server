@@ -1,8 +1,12 @@
 # DAAM API Server
 
-A RESTful API server for the **Dinner-and-a-Movie** (DAAM) restaurant and cinema app. This server provides endpoints for restaurant food ordering, movie ticket reservations, user authentication, and more.
+A REST API for the **Dinner-and-a-Movie** (DAAM) restaurant and cinema app. Order food, buy movie tickets, and manage users.
+
+**This is a teaching project. Don't use it in production.** Its security is simplified on purpose, such as a login secret stored in the code.
 
 ## Quick Start
+
+You need Node.js 18.11 or later.
 
 ```bash
 npm install
@@ -10,102 +14,45 @@ npm run load-db
 npm start
 ```
 
-The server will start on **http://localhost:3008** with authentication bypassed for easy development.
+The server runs at **http://localhost:3008**, with permission checks off.
 
-## Server Configuration
-
-- **Port**: 3008
-- **URL**: http://localhost:3008
-- **CORS**: Enabled for all origins
-- **Database**: JSON file-based (database.json)
-
-## Development Commands
+## Commands
 
 | Command | Description |
-| ------- | ----------- |
-| `npm install` | Install dependencies |
-| `npm run load-db` | Reset database to initial seed data |
-| `npm start` | Start server with auth bypassed |
-| `npm run watch` | Start server with auto-reload on file changes (auth bypassed) |
-| `node apiServer.mjs` | Start server with authentication enabled |
-| `node apiServer.mjs --delay 2000` | Start with 2-second delay on all responses |
+| --- | --- |
+| `npm start` | Start with permission checks off |
+| `npm run watch` | The same, and restart when the code changes |
+| `node apiServer.mjs` | Start with permission checks on |
+| `node apiServer.mjs --delay 2000` | Wait 2 seconds before each response, to imitate a slow network |
+| `npm run load-db` | Create the database, or reset it to its original data |
+| `npm run load-pg` | Copy the data to [PostgreSQL](DATABASE.md#postgresql) |
+| `npm test` | Run the automated tests |
 
-## Testing the API
+Add `--skipAuth` to turn permission checks off, alone or with `--delay`.
 
-Make HTTP requests using:
-- [Postman](https://www.postman.com/)
-- [Hoppscotch](http://hoppscotch.io)
-- [ApiDog](https://apidog.com)
-- [Bruno](https://usebruno.com) (requests included in [`bruno/`](bruno/README.md))
-- curl
+To try requests by hand, use [Bruno](https://usebruno.com) (requests included in [`bruno/`](bruno/README.md)), [Postman](https://www.postman.com/), [Hoppscotch](https://hoppscotch.io), [ApiDog](https://apidog.com), or curl.
 
-## Authentication
+## Logging In
 
-### Login
-
-Make a POST request to `/login` with credentials:
+Send a username and password to `POST /login`:
 
 ```json
-{
-  "username": "me",
-  "password": "pass"
-}
+{ "username": "me", "password": "pass" }
 ```
 
-**Response** (200 OK):
-```json
-{
-  "id": 123,
-  "username": "me",
-  "first": "John",
-  "last": "Doe",
-  "email": "john@example.com",
-  "password": "****",
-  "adminUser": false,
-  "isServer": false
-}
-```
-
-The JWT token is returned in the response headers:
-```
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-```
-
-### Using Authentication Tokens
-
-For authenticated requests, include the JWT token in the Authorization header:
+The response body is the user. The login token is in the response's `Authorization` header. Send that header with later requests:
 
 ```
-Authorization: Bearer <your-token-here>
+Authorization: Bearer <token>
 ```
 
-### Test Accounts
+Every account's password starts as **pass**:
 
-All passwords are **"pass"** (configurable after login).
-
-**Server Staff:**
-- server1, server2, server3
-
-**Administrators:**
-- admin, cmac
-
-**Regular Users:**
-- me, and other users in the database
-
-### Bypassing Authentication (Development Only)
-
-For easier testing during development:
-
-```bash
-npm start          # Auth bypassed
-npm run watch      # Auth bypassed with auto-reload
-```
-
-To enable full authentication:
-
-```bash
-node apiServer.mjs
-```
+| Username | Role |
+| --- | --- |
+| `me` | Regular user |
+| `server1`, `server2` | Restaurant staff |
+| `admin`, `cmac` | Administrator |
 
 ## Middlewares and Routers
 
@@ -141,286 +88,132 @@ They work together. `authenticationMiddleware` reads the token and sets `req.use
 
 ## API Endpoints
 
-Starting with `--skipAuth` (as `npm start` does) allows everything. Creating, changing, or deleting films, theaters, showings, and reservations is for admins only.
+This is who may use each endpoint when permission checks are on. "Staff" means restaurant staff and admins.
 
-### Authentication
+### Accounts
 
-| Method | Endpoint | Auth Required | Description |
-| ------ | -------- | ------------- | ----------- |
-| POST | `/login` | No | Authenticate user, returns JWT token |
-| POST | `/register` | No | Create new user account |
-| PATCH | `/account/:id` | Yes | Update user account (own account only) |
+| Method | Endpoint | Who | Description |
+| --- | --- | --- | --- |
+| POST | `/login` | Anyone | Log in |
+| POST | `/register` | Anyone | Create an account |
+| PATCH | `/account/:id` | That user | Update your own account |
+| GET | `/users` | Admins | All users |
+| GET | `/users/:id` | That user, admins | One user |
+| POST | `/users` | Admins | Create a user |
+| PATCH, PUT, DELETE | `/users/:id` | Admins | Change or delete a user |
 
-### Food Orders
+### Food
 
-| Method | Endpoint | Auth Required | Authorization |
-| ------ | -------- | ------------- | ------------- |
-| GET | `/orders` | Yes | Own orders (or all if admin/server staff) |
-| GET | `/orders/current` | Yes | Current non-completed orders |
-| GET | `/orders/:id` | Yes | Single order (own, admin, or server staff) |
-| POST | `/placeOrder` | Optional | Place a new food order |
-| POST | `/orders` | Yes | Admin or server staff |
-| PATCH, PUT, DELETE | `/orders/:id` | Yes | Admin or server staff |
+| Method | Endpoint | Who | Description |
+| --- | --- | --- | --- |
+| GET | `/menuItems`, `/menuItems/:id` | Anyone | The menu, or one item |
+| POST | `/menuItems` | Admins | Create a menu item |
+| PATCH, PUT, DELETE | `/menuItems/:id` | Admins | Change or delete a menu item |
+| GET | `/categories` | Anyone | Menu category names |
+| POST | `/placeOrder` | Anyone | Place an order |
+| GET | `/orders` | Logged-in users | Your orders. Staff see everyone's. |
+| GET | `/orders/current` | Logged-in users | The same, without completed orders |
+| GET | `/orders/:id` | That user, staff | One order |
+| POST | `/orders` | Staff | Create an order record directly |
+| PATCH, PUT, DELETE | `/orders/:id` | Staff | Change or delete an order |
 
-### Menu Items
+### Movies
 
-| Method | Endpoint | Auth Required | Authorization |
-| ------ | -------- | ------------- | ------------- |
-| GET | `/menuItems` | No | Get all menu items |
-| GET | `/menuItems/:id` | No | Get single menu item |
-| POST | `/menuItems` | Yes | Admin only |
-| PATCH | `/menuItems/:id` | Yes | Admin only |
-| DELETE | `/menuItems/:id` | Yes | Admin only |
+| Method | Endpoint | Who | Description |
+| --- | --- | --- | --- |
+| GET | `/films`, `/films/:id` | Anyone | All films, or one |
+| GET | `/theaters`, `/theaters/:id` | Anyone | All theaters, or one |
+| GET | `/showings`, `/showings/:id` | Anyone | All showings, or one |
+| GET | `/showings/:film_id/:date` | Anyone | A film's showings on a date (`YYYY-MM-DD` or `MM-DD`) |
+| GET | `/showings/:showing_id/reservations` | Anyone | A showing's reservations |
+| POST | `/buyTickets` | Anyone | Buy tickets |
+| GET | `/reservations` | Logged-in users | Your reservations. Admins see everyone's. |
+| GET | `/reservations/:id` | That user, admins | One reservation |
 
-### Movie Reservations (Tickets)
+Admins can also POST, PATCH, PUT, and DELETE films, theaters, showings, and reservations.
 
-| Method | Endpoint | Auth Required | Authorization |
-| ------ | -------- | ------------- | ------------- |
-| GET | `/reservations` | Yes | Own reservations (or all if admin) |
-| GET | `/reservations/:id` | Yes | Single reservation (own or admin) |
-| POST | `/buyTickets` | Optional | Purchase movie tickets |
+PATCH changes only the fields you send. PUT replaces the whole record.
 
-### Movie Showings
+### Example: POST /placeOrder
 
-| Method | Endpoint | Auth Required | Description |
-| ------ | -------- | ------------- | ----------- |
-| GET | `/showings` | No | All movie showings |
-| GET | `/showings/:id` | No | Single showing |
-| GET | `/showings/:showing_id/reservations` | No | All reservations for a showing |
-| GET | `/showings/:film_id/:date` | No | Showings for a film on a date (`YYYY-MM-DD` or `MM-DD`) |
-
-### Films
-
-| Method | Endpoint | Auth Required |
-| ------ | -------- | ------------- |
-| GET | `/films` | No |
-| GET | `/films/:id` | No |
-
-### Theaters
-
-| Method | Endpoint | Auth Required |
-| ------ | -------- | ------------- |
-| GET | `/theaters` | No |
-| GET | `/theaters/:id` | No |
-
-### Users
-
-| Method | Endpoint | Auth Required | Authorization |
-| ------ | -------- | ------------- | ------------- |
-| GET | `/users` | Yes | Admin only |
-| GET | `/users/:id` | Yes | Own account or admin |
-| POST | `/users` | Yes | Admin only |
-| PATCH, PUT, DELETE | `/users/:id` | Yes | Admin only |
-
-### Categories
-
-| Method | Endpoint | Auth Required |
-| ------ | -------- | ------------- |
-| GET | `/categories` | No |
-
-## Request/Response Examples
-
-### POST /login
-
-**Request:**
 ```json
 {
-  "username": "me",
-  "password": "pass"
-}
-```
-
-**Response (200):**
-```json
-{
-  "id": 1,
-  "username": "me",
-  "password": "****",
-  "first": "John",
-  "last": "Doe",
-  "email": "john@example.com",
-  "phone": "555-0100",
-  "imageUrl": "/images/users/1.jpg",
-  "adminUser": false,
-  "isServer": false
-}
-```
-
-**Headers:**
-```
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-```
-
-### POST /placeOrder
-
-**Request:**
-```json
-{
-  "location": "Table 5",
   "area": "patio",
+  "location": "Table 5",
   "tip": 5.00,
   "pan": "4532-1234-5678-9010",
   "expiryMonth": 12,
-  "expiryYear": 2026,
+  "expiryYear": 2030,
   "cvv": "123",
   "items": [
-    {
-      "id": 1,
-      "itemId": 42,
-      "name": "Burger",
-      "price": 12.99,
-      "notes": "No onions",
-      "firstName": "John"
-    }
+    { "id": 1, "itemId": 4, "name": "Burger", "price": 12.99, "notes": "No onions", "firstName": "John" }
   ]
 }
 ```
 
-**Response (200):**
+Response:
+
 ```json
-{
-  "message": "Order placed",
-  "id": 789
-}
+{ "message": "Order placed", "id": 789 }
 ```
 
-### POST /buyTickets
+### Example: POST /buyTickets
 
-**Request:**
 ```json
 {
   "showing_id": 5,
-  "seats": [7, 8, 10, 22],
+  "seats": [7, 8],
   "first_name": "Jo",
   "last_name": "Smith",
   "email": "jo.smith@gmail.com",
   "phone": "555-555-1234",
   "pan": "6011-0087-7345-4323",
   "expiry_month": 1,
-  "expiry_year": 2026,
+  "expiry_year": 2030,
   "cvv": "123"
 }
 ```
 
-**Response (200):**
+The response has one reservation per seat:
+
 ```json
 [
-  {
-    "id": 8639,
-    "showing_id": 5,
-    "seat_id": 7,
-    "user_id": 123,
-    "payment_key": "pk_8413510552"
-  },
-  {
-    "id": 8640,
-    "showing_id": 5,
-    "seat_id": 8,
-    "user_id": 123,
-    "payment_key": "pk_8413510552"
-  }
+  { "id": 8639, "showing_id": 5, "seat_id": 7, "user_id": 3, "payment_key": "pk_8413510552" },
+  { "id": 8640, "showing_id": 5, "seat_id": 8, "user_id": 3, "payment_key": "pk_8413510552" }
 ]
 ```
 
-## Database Schema
+### Status Codes
 
-See [DATABASE.md](DATABASE.md) for the full database schema.
+| Code | Meaning |
+| --- | --- |
+| 200 | Success |
+| 201 | Created |
+| 400 | The request is invalid |
+| 401 | Wrong username or password, or you don't have permission |
+| 403 | You need to log in |
+| 404 | Not found |
+| 500 | Server error |
 
-## Static Assets
+`/orders/:id` and `/reservations/:id` send 403 when the record isn't yours. `/reservations/:id` sends 401 when you need to log in.
 
-Files in the `public/` folder are served as static assets. You can place HTML, CSS, JavaScript, and image files here.
+## Data and Static Files
 
-Example: A file at `public/images/logo.png` is accessible at:
-```
-http://localhost:3008/images/logo.png
-```
+[DATABASE.md](DATABASE.md) describes the data. To change the starting data, edit `initial_data/` or `reloadDatabase.mjs`, then run `npm run load-db`.
 
-## Simulating Slow Network
-
-To test how your app handles slow network responses, add an artificial delay:
-
-```bash
-node apiServer.mjs --delay 2000
-```
-
-This adds a 2-second (2000ms) delay to all responses. Adjust the value as needed.
-
-## Response Status Codes
-
-| Code | Meaning | When Used |
-| ---- | ------- | --------- |
-| 200 | OK | Successful request |
-| 201 | Created | Resource created successfully |
-| 400 | Bad Request | Invalid request data |
-| 401 | Unauthorized | Not authorized for this resource |
-| 403 | Forbidden | Not authenticated (need to log in) |
-| 404 | Not Found | Resource doesn't exist |
-| 500 | Server Error | Internal server error |
+Files in `public/` are served as they are. For example, `public/images/logo.png` is at `http://localhost:3008/images/logo.png`.
 
 ## Troubleshooting
 
-### Port Already in Use
-
-If port 3008 is already in use:
-```bash
-# Find and kill the process using port 3008
-lsof -ti:3008 | xargs kill
-```
-
-### Missing or Corrupted Database
-
-If the server can't find `database.json`, or it becomes corrupted, regenerate it from seed data:
-```bash
-npm run load-db
-```
-
-**Warning:** This will delete all current data and restore initial seed data.
-
-### Authentication Failures
-
-1. Check that you're using the correct username/password
-2. Verify the JWT token is in the Authorization header
-3. Token format: `Bearer <token>`
-4. For development, use `npm start` to bypass auth
-
-### Changes Not Reflected
-
-If code changes aren't reflected:
-1. Stop the server (Ctrl+C)
-2. Use `npm run watch` for auto-reload on file changes
-3. Or manually restart with `npm start`
-
-## Development Notes
-
-### Modifying Seed Data
-
-1. Edit files in `initial_data/` directory
-2. Or modify the generation logic in `reloadDatabase.mjs`
-3. Run `npm run load-db` to regenerate the database
-4. **Do not** edit `database.json` directly (it will be overwritten)
-
-### Security Considerations
-
-This is an **educational/training project** with intentionally simplified security:
-
-- Weak JWT secret (hardcoded)
-- No rate limiting
-- No input sanitization
-- CORS allows all origins
-
-**Do not use in production without proper security hardening.**
-
-### Technology Stack
-
-Built with:
-- [Express.js](https://expressjs.com/) - Web framework
-- [jsonwebtoken](https://www.npmjs.com/package/jsonwebtoken) - JWT authentication
-- Node.js v18.11+
+| Problem | Fix |
+| --- | --- |
+| The database is missing or damaged | Run `npm run load-db`. This erases any changes to the data. |
+| Port 3008 is in use | Stop the other program: `lsof -ti:3008 \| xargs kill` |
+| Requests are refused | Check that the header is `Authorization: Bearer <token>`, or use `npm start` |
+| Code changes have no effect | Restart the server, or use `npm run watch` |
 
 ## License
 
-UNLICENSED - For educational use only.
+UNLICENSED. For educational use only.
 
-## Author
-
-@RapPayne
+By @RapPayne
