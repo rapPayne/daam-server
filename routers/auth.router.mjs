@@ -80,8 +80,21 @@ authRouter.post("/register", async (req, res) => {
     return;
   }
 
-  // Our values come after ...newUser so a client can't choose its own id (and take over an account) or rights
-  user = { ...newUser, id: getNextUserId(users), password: hashedPassword, adminUser: false, isServer: false };
+  const card = newUser.creditCard ?? newUser.credit_card ?? newUser; // Clients send the card in any of these ways
+  // List each field so a client can't choose its own id or rights, or save anything we don't expect
+  user = {
+    id: getNextUserId(users),
+    username,
+    password: hashedPassword,
+    first: newUser.first,
+    last: newUser.last,
+    email,
+    phone,
+    imageUrl: newUser.imageUrl,
+    creditCard: { pan: card.pan, expiryMonth: card.expiryMonth, expiryYear: card.expiryYear }, // Never save the CVV
+    adminUser: false,
+    isServer: false,
+  };
 
   db.users.push(user);
   saveDatabase(db);

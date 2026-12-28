@@ -53,6 +53,30 @@ test('register saves the user with a hashed password and logs them in', async (t
   assert.ok(await bcrypt.compare('secret', getUser(5).password));
 });
 
+test('register saves only the fields we expect, and never the CVV', async (t) => {
+  const api = await startApi(t);
+  const card = { pan: '4222-2222-2222-5678', expiryMonth: 2, expiryYear: 2041 };
+  const extras = { cvv: '123', favoriteColor: 'blue' };
+  const res = await api('POST /register', { body: { ...newUser, first: 'New', last: 'User', imageUrl: '/new.jpg', ...card, ...extras } });
+  assert.equal(res.body.creditCard.pan, '**** **** **** 5678');
+  assert.equal(res.body.pan, undefined);
+
+  const { password, ...saved } = getUser(5);
+  const { password: sentPassword, ...expected } = newUser;
+  assert.deepEqual(saved, {
+    ...expected, id: 5, first: 'New', last: 'User', imageUrl: '/new.jpg', creditCard: card, adminUser: false, isServer: false,
+  });
+});
+
+test('register accepts the card as creditCard or credit_card', async (t) => {
+  const api = await startApi(t);
+  const card = { pan: '4222-2222-2222-5678', expiryMonth: 2, expiryYear: 2041 };
+  await api('POST /register', { body: { ...newUser, creditCard: { ...card, cvv: '123' } } });
+  await api('POST /register', { body: { ...newUser, username: 'new2', email: 'new2@example.com', phone: '555-8888', credit_card: card } });
+  assert.deepEqual(getUser(5).creditCard, card);
+  assert.deepEqual(getUser(6).creditCard, card);
+});
+
 test('register cannot create an admin or server', async (t) => {
   const api = await startApi(t);
   await api('POST /register', { body: { ...newUser, adminUser: true, isServer: true } });
