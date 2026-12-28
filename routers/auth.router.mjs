@@ -62,27 +62,23 @@ authRouter.post("/register", async (req, res) => {
   const db = readDatabase();
   const { users } = db;
 
-  let user;
-  user = users.find(u => u.username === username);
-  if (user) {
+  if (users.some(u => u.username === username)) {
     res.status(400).send(`${username} already exists. Login or register with a different username.`);
     return;
   }
-  user = users.find(u => u.email === email);
-  if (user) {
+  // Email and phone are optional, so check them only if they were sent
+  if (email && users.some(u => u.email === email)) {
     res.status(400).send(`${email} already exists. Login or register with a different email.`);
     return;
   }
-
-  user = users.find(u => u.phone === phone);
-  if (user) {
+  if (phone && users.some(u => u.phone === phone)) {
     res.status(400).send(`${phone} already exists. Login or register with a different phone.`);
     return;
   }
 
   const card = newUser.creditCard ?? newUser.credit_card ?? newUser; // Clients send the card in any of these ways
   // List each field so a client can't choose its own id or rights, or save anything we don't expect
-  user = {
+  const user = {
     id: getNextUserId(users),
     username,
     password: hashedPassword,

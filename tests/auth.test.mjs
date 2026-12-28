@@ -77,6 +77,12 @@ test('register accepts the card as creditCard or credit_card', async (t) => {
   assert.deepEqual(getUser(6).creditCard, card);
 });
 
+test('register lets many users leave out their email and phone', async (t) => {
+  const api = await startApi(t);
+  assert.equal((await api('POST /register', { body: { username: 'a', password: 'pass' } })).status, 200);
+  assert.equal((await api('POST /register', { body: { username: 'b', password: 'pass' } })).status, 200);
+});
+
 test('register cannot create an admin or server', async (t) => {
   const api = await startApi(t);
   await api('POST /register', { body: { ...newUser, adminUser: true, isServer: true } });
