@@ -157,8 +157,6 @@ authRouter.patch("/account/:id", requireLogin, async (req, res) => {
 
   saveDatabase(db);
 
-  // const jwtToken = makeJwtToken({ ...user, password: "***" });
-  // res.header('Authorization', `Bearer ${jwtToken}`);
   const sanitizedUser = sanitizeUserForResponse(newUser);
   res.status(200).send(sanitizedUser);
 });

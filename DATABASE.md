@@ -97,7 +97,9 @@ Each of a table's `seats` is `{ id, seat_number, price }`.
 
 With PostgreSQL running (`brew services start postgresql@17`), run `npm run load-pg`. It copies `database.json` to a database named `daam`, and asks before replacing an existing one.
 
-To change the connection, set `PGHOST` (default `localhost`), `PGPORT` (`5432`), `PGUSER` (your macOS username), or `PGPASSWORD` (empty).
+To change the connection, set `PGHOST` (default `localhost`), `PGPORT` (`5432`), `PGUSER` (your username on Mac and Linux, or `postgres` on Windows), or `PGPASSWORD` (empty).
+
+PostgreSQL's first user is named after you if you installed it with Homebrew or Postgres.app. Linux packages and the EDB installer name it `postgres`, so you may need `PGUSER=postgres npm run load-pg`.
 
 Column names are in `snake_case`, and nested data gets its own tables or columns:
 

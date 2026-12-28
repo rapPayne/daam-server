@@ -9,8 +9,13 @@
  * Environment variables (all optional, shown with defaults):
  *   PGHOST     - localhost
  *   PGPORT     - 5432
- *   PGUSER     - postgres
+ *   PGUSER     - your username on Mac and Linux, or postgres on Windows
  *   PGPASSWORD - (empty)
+ *
+ * PGUSER must be a PostgreSQL user. The first one's name depends on how PostgreSQL was installed:
+ *   Homebrew or Postgres.app       - your macOS username
+ *   Linux packages, EDB installer  - postgres
+ * If that doesn't match the default above, set it: PGUSER=postgres npm run load-pg
  */
 
 import { readFileSync } from 'fs'

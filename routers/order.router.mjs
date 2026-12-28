@@ -8,10 +8,7 @@ import { sanitizeOrder, isMaskedPan, lastFour } from '../masking.mjs';
 const placeOrderRoute = (req, res) => {
   let user = req.user;
   console.log("placing order", req.body);
-  // if (!user) {
-  //   res.status(403).send("Please log in before trying to place a new order")
-  //   return;
-  // }
+  // Anyone can order, even if they aren't logged in
   const db = readDatabase();
   //Process into a real order
   const orderId = getNextId(db.orders)
@@ -69,7 +66,7 @@ const canSeeOrder = (req, order) =>
 const getOrderRoute = (req, res) => {
   let user = req.user;
   let orderId = req.params.id;
-  console.log(`Gettting a single order ${orderId}. user id is ${user?.id}`);
+  console.log(`Getting a single order ${orderId}. user id is ${user?.id}`);
   const orders = readDatabase().orders;
   const order = orders.find(o => o.id === +orderId);
   if (!order) {

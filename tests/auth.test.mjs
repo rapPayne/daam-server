@@ -183,8 +183,8 @@ test('account update keeps fields that were not sent', async (t) => {
 test('sending our own masked response back keeps the real password and card number', async (t) => {
   const api = await startApi(t);
   const before = getUser(1);
-  const { body: masked } = await api('POST /login', { body: { username: 'me', password: 'pass' } }); // Password is ****
-  const { body: maskedAgain } = await api('PATCH /account/1', { as: 'me', body: { ...masked, first: 'Changed' } }); // Now ***
+  const { body: masked } = await api('POST /login', { body: { username: 'me', password: 'pass' } });
+  const { body: maskedAgain } = await api('PATCH /account/1', { as: 'me', body: { ...masked, first: 'Changed' } });
   await api('PATCH /account/1', { as: 'me', body: maskedAgain });
   assert.deepEqual(getUser(1), { ...before, first: 'Changed' });
 });
