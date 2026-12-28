@@ -1,7 +1,7 @@
 // This is for ordering FILM TICKETS.
 // Ordering food is in order.router.mjs
 import express from 'express';
-import { readDatabase, saveDatabase } from '../repository.mjs';
+import { readDatabase, saveDatabase, getNextId } from '../repository.mjs';
 
 /**
   * A tickets purchase comes in like this:
@@ -83,7 +83,7 @@ const buyTicketsRoute = (req, res) => {
 
   //iterate each seat reserved
   const newReservations = req.body.seats?.map(seat_id => {
-    const reservationId = getNextReservationId(db.reservations);
+    const reservationId = getNextId(db.reservations);
     //Process into a real reservation
     const newReservation = {
       id: reservationId,
@@ -170,9 +170,6 @@ const getReservationRoute = (req, res) => {
     res.status(403).send("That's not your reservation. You can't see it.")
   }
 }
-
-const getNextReservationId = (reservations) =>
-  reservations.reduce((prev, curr) => (prev > curr.id) ? prev : curr.id, 0) + 1;
 
 // These come last because the functions above must exist first
 export const reservationsRouter = express.Router();

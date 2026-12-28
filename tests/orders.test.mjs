@@ -81,6 +81,12 @@ test('POST /placeOrder taxes prices sent as text, and counts a missing price as 
   assert.equal(readDb().orders.at(-1).tax, 0.91);
 });
 
+test('POST /placeOrder picks the next id even after a text id', async (t) => {
+  const api = await startApi(t);
+  await api('POST /orders', { as: 'server1', body: { id: '200' } });
+  assert.equal((await api('POST /placeOrder', { body: {} })).body.id, 201);
+});
+
 test('POST /placeOrder uses the saved card when sent its masked number', async (t) => {
   const api = await startApi(t);
   const res = await api('POST /placeOrder', { as: 'me', body: { pan: '**** **** **** 1234' } });

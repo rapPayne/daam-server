@@ -10,3 +10,8 @@ export function readDatabase() {
 export function saveDatabase(db) {
   fs.writeFileSync(dbFile, JSON.stringify(db));
 }
+
+// Highest id + 1. Number() because a client can choose a text id, and "200" + 1 is "2001".
+// Ids that aren't numbers count as 0.
+export const getNextId = (records) =>
+  Math.max(0, ...records.map(r => Number(r.id) || 0)) + 1;

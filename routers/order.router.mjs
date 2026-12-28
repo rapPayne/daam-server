@@ -1,7 +1,7 @@
 // This is for ordering FOOD items.
 // Reserving tickets is in reservations.router.mjs
 import express from 'express';
-import { readDatabase, saveDatabase } from '../repository.mjs';
+import { readDatabase, saveDatabase, getNextId } from '../repository.mjs';
 import { sanitizeOrder, isMaskedPan, lastFour } from '../masking.mjs';
 
 const placeOrderRoute = (req, res) => {
@@ -13,7 +13,7 @@ const placeOrderRoute = (req, res) => {
   // }
   const db = readDatabase();
   //Process into a real order
-  const orderId = getNextOrderId(db.orders)
+  const orderId = getNextId(db.orders)
   //TODO: expiry must be in the future
   //TODO: pretend to validate the credit card (use Luhn's?)
   let card = req.body;
@@ -119,9 +119,6 @@ const getOrdersRoute = (req, res) => {
   res.send(visibleOrders.map(sanitizeOrder));
 }
 
-
-const getNextOrderId = (orders) =>
-  orders.reduce((prev, curr) => (prev > curr.id) ? prev : curr.id, 0) + 1;
 
 function calculateTax(order) {
   const items = order.items ?? order.cart ?? [];

@@ -1,7 +1,7 @@
 // Plain list/get/create/update/delete routes for our collections.
 // Register this after the other routers so their special versions (like GET /orders) win.
 import express from 'express';
-import { readDatabase, saveDatabase } from '../repository.mjs';
+import { readDatabase, saveDatabase, getNextId } from '../repository.mjs';
 import { sanitizeUserForResponse, sanitizeOrder, restoreMaskedValues } from '../masking.mjs';
 import { hashSentPassword } from '../middlewares/authentication-middleware.mjs';
 
@@ -85,10 +85,6 @@ const deleteRoute = (name) => (req, res) => {
   saveDatabase(db);
   res.json({});
 }
-
-// Highest id + 1. Number() because a client can choose a text id, and "200" + 1 is "2001".
-const getNextId = (records) =>
-  records.reduce((highest, { id }) => (Number(id) > highest ? Number(id) : highest), 0) + 1;
 
 // These come last because the functions above must exist first
 export const resourcesRouter = express.Router();

@@ -3,7 +3,7 @@
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
-import { readDatabase, saveDatabase } from '../repository.mjs';
+import { readDatabase, saveDatabase, getNextId } from '../repository.mjs';
 import { sanitizeUserForResponse, isMaskedPassword, isMaskedPan } from '../masking.mjs';
 import { jwtSecret, SALT_ROUNDS } from '../middlewares/authentication-middleware.mjs';
 
@@ -71,7 +71,7 @@ authRouter.post("/register", async (req, res) => {
   const card = newUser.creditCard ?? newUser.credit_card ?? newUser; // Clients send the card in any of these ways
   // List each field so a client can't choose its own id or rights, or save anything we don't expect
   const user = {
-    id: getNextUserId(users),
+    id: getNextId(users),
     username,
     password: hashedPassword,
     first: newUser.first,
@@ -177,6 +177,3 @@ function makeJwtToken(user) {
 const findDuplicateField = (otherUsers, user) =>
   ["username", "email", "phone"].find(field =>
     user[field] && otherUsers.some(other => other[field] === user[field]));
-
-const getNextUserId = (users) =>
-  users.reduce((prev, curr) => (prev > curr.id) ? prev : curr.id, 0) + 1;
