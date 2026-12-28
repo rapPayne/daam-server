@@ -27,6 +27,12 @@ export const authenticationMiddleware = (skipAuth) => (req, res, next) => {
   next();
 };
 
+// Add this to any route that needs a logged-in user. --skipAuth allows everyone.
+export const requireLogin = (req, res, next) => {
+  if (!req.user && !req.skipAuth) return res.status(403).send("Please log in first");
+  next();
+};
+
 // Runs before the /users routes that save, so they never store a readable password.
 // Hashing here, before the route reads the database, also means other requests' changes aren't lost.
 export const hashSentPassword = async (req, res, next) => {

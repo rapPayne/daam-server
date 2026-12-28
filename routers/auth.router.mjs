@@ -5,7 +5,7 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
 import { readDatabase, saveDatabase, getNextId } from '../repository.mjs';
 import { sanitizeUserForResponse, isMaskedPassword, isMaskedPan } from '../masking.mjs';
-import { jwtSecret, SALT_ROUNDS } from '../middlewares/authentication-middleware.mjs';
+import { jwtSecret, SALT_ROUNDS, requireLogin } from '../middlewares/authentication-middleware.mjs';
 
 export const authRouter = express.Router();
 
@@ -96,14 +96,10 @@ authRouter.post("/register", async (req, res) => {
 // PATCH /account/:id
 /**
  * For updating an existing account */
-authRouter.patch("/account/:id", async (req, res) => {
+authRouter.patch("/account/:id", requireLogin, async (req, res) => {
   let userId = +req.params.id;
   let user = req.user;  // Get the authenticated user (set in the auth middleware from JWT)
   console.log("Updating account info for user", userId);
-  if (!user && !req.skipAuth) {
-    res.status(403).send("Please log in before trying to update your account info")
-    return;
-  }
   if ((user?.id !== userId) && !req.skipAuth) {
     res.status(401).send(`You can only update info for account ${user?.id}`)
     return;

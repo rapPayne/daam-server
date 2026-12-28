@@ -17,10 +17,6 @@ Refuse bad requests first and return early. The success response comes last.
 
 ```javascript
 const getThingRoute = (req, res) => {
-  if (!req.user && !req.skipAuth) {
-    res.status(403).send("Please log in");
-    return;
-  }
   const thing = readDatabase().things.find(t => t.id === +req.params.id); // URL values are text, so + makes a number
   if (!thing) {
     res.status(404).send("Thing not found");
@@ -32,6 +28,9 @@ const getThingRoute = (req, res) => {
   }
   res.send(thing);
 };
+
+// requireLogin refuses anyone who isn't logged in
+thingRouter.get("/things/:id", requireLogin, getThingRoute);
 ```
 
 - Every permission check also allows `req.skipAuth`.

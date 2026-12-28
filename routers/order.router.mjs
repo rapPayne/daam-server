@@ -2,6 +2,7 @@
 // Reserving tickets is in reservations.router.mjs
 import express from 'express';
 import { readDatabase, saveDatabase, getNextId } from '../repository.mjs';
+import { requireLogin } from '../middlewares/authentication-middleware.mjs';
 import { sanitizeOrder, isMaskedPan, lastFour } from '../masking.mjs';
 
 const placeOrderRoute = (req, res) => {
@@ -63,10 +64,6 @@ const getOrderRoute = (req, res) => {
   let user = req.user;
   let orderId = req.params.id;
   console.log(`Gettting a single order ${orderId}. user id is ${user?.id}`);
-  if (!user && !req.skipAuth) {
-    res.status(403).send("Please log in before trying to view your order")
-    return;
-  }
   const orders = readDatabase().orders;
   const order = orders.find(o => o.id === +orderId);
   if (!order) {
@@ -91,10 +88,6 @@ const getOrderRoute = (req, res) => {
 const getCurrentOrdersRoute = (req, res) => {
   let user = req.user;
   console.log("user id is", user?.id)
-  if (!req.skipAuth && !user) {
-    res.status(403).send("Please log in before trying to view orders")
-    return;
-  }
   const orders = readDatabase().orders.filter(o => o.status !== "completed");
   const visibleOrders = (req.skipAuth || user?.adminUser || user?.isServer)
     ? orders
@@ -108,10 +101,6 @@ const getCurrentOrdersRoute = (req, res) => {
  */
 const getOrdersRoute = (req, res) => {
   let user = req.user;
-  if (!req.skipAuth && !user) {
-    res.status(403).send();
-    return;
-  }
   const orders = readDatabase().orders;
   const visibleOrders = (req.skipAuth || user?.adminUser || user?.isServer)
     ? orders
@@ -129,7 +118,7 @@ function calculateTax(order) {
 
 // These come last because the functions above must exist first
 export const orderRouter = express.Router();
-orderRouter.get("/orders", getOrdersRoute);
-orderRouter.get("/orders/current", getCurrentOrdersRoute);
-orderRouter.get("/orders/:id", getOrderRoute);
+orderRouter.get("/orders", requireLogin, getOrdersRoute);
+orderRouter.get("/orders/current", requireLogin, getCurrentOrdersRoute);
+orderRouter.get("/orders/:id", requireLogin, getOrderRoute);
 orderRouter.post("/placeOrder", placeOrderRoute);

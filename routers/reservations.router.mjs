@@ -2,6 +2,7 @@
 // Ordering food is in order.router.mjs
 import express from 'express';
 import { readDatabase, saveDatabase, getNextId } from '../repository.mjs';
+import { requireLogin } from '../middlewares/authentication-middleware.mjs';
 
 /**
   * A tickets purchase comes in like this:
@@ -37,10 +38,6 @@ import { readDatabase, saveDatabase, getNextId } from '../repository.mjs';
 const getReservationsRoute = (req, res) => {
   let user = req.user;
   console.log("Getting reservations for user", user?.id);
-  if (!user && !req.skipAuth) {
-    res.status(403).send("Please log in before trying to view your reservations")
-    return;
-  }
   const reservations = readDatabase().reservations;
   if (user?.adminUser) {
     res.send(reservations);
@@ -144,10 +141,6 @@ const getReservationRoute = (req, res) => {
   let user = req.user;
   let reservationId = req.params.id;
   console.log(`Gettting a single reservation ${reservationId}. user id is ${user?.id}`);
-  if (!user && !req.skipAuth) {
-    res.status(401).send("Please log in before trying to view your reservation")
-    return;
-  }
   const database = readDatabase();
   const reservation = database.reservations.find(r => r.id === +reservationId);
   if (!reservation) {
@@ -173,6 +166,6 @@ const getReservationRoute = (req, res) => {
 
 // These come last because the functions above must exist first
 export const reservationsRouter = express.Router();
-reservationsRouter.get("/reservations", getReservationsRoute);
-reservationsRouter.get("/reservations/:id", getReservationRoute);
+reservationsRouter.get("/reservations", requireLogin, getReservationsRoute);
+reservationsRouter.get("/reservations/:id", requireLogin, getReservationRoute);
 reservationsRouter.post("/buyTickets", buyTicketsRoute);

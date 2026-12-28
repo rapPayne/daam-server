@@ -75,7 +75,7 @@ export const loggingMiddleware = (req, res, next) => {
 
 // A router
 export const orderRouter = express.Router();
-orderRouter.get('/orders', getOrdersRoute);
+orderRouter.get('/orders', requireLogin, getOrdersRoute); // requireLogin is a middleware for this route only
 
 // app.mjs uses both. Order matters: middlewares first, so they run before the routes.
 app.use(loggingMiddleware);
@@ -197,7 +197,7 @@ The response has one reservation per seat:
 | 404 | Not found |
 | 500 | Server error |
 
-`/orders/:id` and `/reservations/:id` send 403 when the record isn't yours. `/reservations/:id` sends 401 when you need to log in.
+`/orders/:id` and `/reservations/:id` send 403 when the record isn't yours.
 
 ## Data and Static Files
 

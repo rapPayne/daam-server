@@ -27,7 +27,7 @@ test('GET /reservations/:id includes the film, showing, theater, and seat', asyn
 
 test('GET /reservations/:id refuses strangers and unknown ids', async (t) => {
   const api = await startApi(t);
-  assert.equal((await api('GET /reservations/1')).status, 401);
+  assert.equal((await api('GET /reservations/1')).status, 403);
   assert.equal((await api('GET /reservations/1', { as: 'other' })).status, 403);
   assert.equal((await api('GET /reservations/99', { as: 'me' })).status, 404);
   const open = await startApi(t, { skipAuth: true });
