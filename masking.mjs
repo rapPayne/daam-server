@@ -20,17 +20,25 @@ export const sanitizeUserForResponse = (user, passwordMask = '****') => {
   return sanitizedUser;
 };
 
+export const sanitizeOrder = (order) => ({
+  ...order,
+  creditCard: order.creditCard ? {
+    ...order.creditCard,
+    pan: maskPan(order.creditCard.pan),
+  } : order.creditCard,
+});
+
 // Our responses hide the password and card number behind asterisks. If a client sends one of those
-// user objects back to us, these spot the masked values so we don't save them over the real ones.
+// objects back to us, these spot the masked values so we don't save them over the real ones.
 export const isMaskedPassword = (password) => password === '***' || password === '****'; // The two masks we send
 export const isMaskedPan = (pan) => String(pan).includes('*'); // A real card number never has an asterisk
 
 export const lastFour = (pan) => String(pan).slice(-4);
 
-// Swaps any masked values a client sent back for the real ones from the saved user
-export const restoreMaskedValues = (oldUser, sent) => {
+// Swaps any masked values a client sent back for the real ones from the saved record
+export const restoreMaskedValues = (old, sent) => {
   const restored = { ...sent };
-  if (isMaskedPassword(sent.password)) restored.password = oldUser.password;
-  if (isMaskedPan(sent.creditCard?.pan)) restored.creditCard = { ...sent.creditCard, pan: oldUser.creditCard?.pan };
+  if (isMaskedPassword(sent.password)) restored.password = old.password;
+  if (isMaskedPan(sent.creditCard?.pan)) restored.creditCard = { ...sent.creditCard, pan: old.creditCard?.pan };
   return restored;
 };

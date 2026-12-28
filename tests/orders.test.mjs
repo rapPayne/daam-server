@@ -99,3 +99,22 @@ test('POST /placeOrder works logged out, with "cart" for "items", or with neithe
   assert.deepEqual(empty.items, []);
   assert.equal(empty.tax, 0);
 });
+
+test('creating or changing an order hides the card number but saves the real one', async (t) => {
+  const api = await startApi(t);
+  const creditCard = { pan: '4222-2222-2222-5678', expiryMonth: 2, expiryYear: 2041 };
+  for (const route of ['POST /orders', 'PATCH /orders/1', 'PUT /orders/1']) {
+    const { body } = await api(route, { as: 'server1', body: { creditCard } });
+    assert.equal(body.creditCard.pan, '**** **** **** 5678');
+    assert.equal(readDb().orders.find(o => o.id === body.id).creditCard.pan, creditCard.pan);
+  }
+});
+
+test('sending back an order with a masked card number keeps the real one', async (t) => {
+  const api = await startApi(t);
+  const { body: order } = await api('GET /orders/1', { as: 'server1' });
+  await api('PATCH /orders/1', { as: 'server1', body: { ...order, status: 'delivered' } });
+  const saved = readDb().orders[0];
+  assert.equal(saved.status, 'delivered');
+  assert.equal(saved.creditCard.pan, '4111-1111-1111-1234');
+});

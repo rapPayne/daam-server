@@ -2,15 +2,7 @@
 // Reserving tickets is in reservations.router.mjs
 import express from 'express';
 import { readDatabase, saveDatabase } from '../repository.mjs';
-import { maskPan, isMaskedPan, lastFour } from '../masking.mjs';
-
-const sanitizeOrder = (order) => ({
-  ...order,
-  creditCard: order.creditCard ? {
-    ...order.creditCard,
-    pan: maskPan(order.creditCard.pan),
-  } : order.creditCard,
-});
+import { sanitizeOrder, isMaskedPan, lastFour } from '../masking.mjs';
 
 const placeOrderRoute = (req, res) => {
   let user = req.user;

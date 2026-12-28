@@ -2,7 +2,7 @@
 // Register this after the other routers so their special versions (like GET /orders) win.
 import express from 'express';
 import { readDatabase, saveDatabase } from '../repository.mjs';
-import { sanitizeUserForResponse, restoreMaskedValues } from '../masking.mjs';
+import { sanitizeUserForResponse, sanitizeOrder, restoreMaskedValues } from '../masking.mjs';
 import { hashSentPassword } from '../middlewares/authentication-middleware.mjs';
 
 // Who may do something. "id" is the record's id from the URL, if there is one.
@@ -31,8 +31,12 @@ const allow = (rule) => (req, res, next) => {
   next();
 }
 
-// Hides users' passwords and card numbers. Everything else is sent as is.
-const forResponse = (name, record) => name === 'users' ? sanitizeUserForResponse(record) : record;
+// Hides passwords and card numbers. Everything else is sent as is.
+const forResponse = (name, record) => {
+  if (name === 'users') return sanitizeUserForResponse(record);
+  if (name === 'orders') return sanitizeOrder(record);
+  return record;
+};
 
 // Compares as text because ids in the URL are always text
 const findIndex = (records, id) => records.findIndex(r => String(r.id) === String(id));
@@ -65,7 +69,7 @@ const updateRoute = (name, merge) => (req, res) => {
   const index = findIndex(db[name], req.params.id);
   if (index === -1) return notFound(res);
   const old = db[name][index];
-  const sent = name === 'users' ? restoreMaskedValues(old, req.body) : req.body; // Don't save our own masks
+  const sent = restoreMaskedValues(old, req.body); // Don't save our own masks
   db[name][index] = { ...merge(old, sent), id: old.id }; // The id can't be changed
   saveDatabase(db);
   res.json(forResponse(name, db[name][index]));
