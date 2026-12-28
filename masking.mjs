@@ -1,5 +1,7 @@
 // Hides passwords and card numbers in our responses, and spots the hidden ones when they come back.
 
+const PASSWORD_MASK = '****';
+
 export const maskPan = (pan) => {
   if (!pan) return '';
   const digits = String(pan).replace(/\D/g, '');
@@ -7,8 +9,8 @@ export const maskPan = (pan) => {
   return `**** **** **** ${digits.slice(-4)}`;
 };
 
-export const sanitizeUserForResponse = (user, passwordMask = '****') => {
-  const sanitizedUser = { ...user, password: passwordMask };
+export const sanitizeUserForResponse = (user) => {
+  const sanitizedUser = { ...user, password: PASSWORD_MASK };
 
   delete sanitizedUser.credit_card;
 
@@ -30,7 +32,7 @@ export const sanitizeOrder = (order) => ({
 
 // Our responses hide the password and card number behind asterisks. If a client sends one of those
 // objects back to us, these spot the masked values so we don't save them over the real ones.
-export const isMaskedPassword = (password) => password === '***' || password === '****'; // The two masks we send
+export const isMaskedPassword = (password) => password === PASSWORD_MASK;
 export const isMaskedPan = (pan) => String(pan).includes('*'); // A real card number never has an asterisk
 
 export const lastFour = (pan) => String(pan).slice(-4);

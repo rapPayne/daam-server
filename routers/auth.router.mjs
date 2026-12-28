@@ -36,7 +36,7 @@ authRouter.post("/login", async (req, res) => {
   // Success
   const jwtToken = makeJwtToken(user);
   res.header('Authorization', `Bearer ${jwtToken}`);
-  const sanitizedUser = sanitizeUserForResponse(user, '****');
+  const sanitizedUser = sanitizeUserForResponse(user);
   res.status(200).send(sanitizedUser);
 });
 
@@ -89,7 +89,7 @@ authRouter.post("/register", async (req, res) => {
 
   const jwtToken = makeJwtToken({ ...user });
   res.header('Authorization', `Bearer ${jwtToken}`);
-  const sanitizedUser = sanitizeUserForResponse(user, '***');
+  const sanitizedUser = sanitizeUserForResponse(user);
   res.status(200).send(sanitizedUser);
 });
 
@@ -159,7 +159,7 @@ authRouter.patch("/account/:id", requireLogin, async (req, res) => {
 
   // const jwtToken = makeJwtToken({ ...user, password: "***" });
   // res.header('Authorization', `Bearer ${jwtToken}`);
-  const sanitizedUser = sanitizeUserForResponse(newUser, '***');
+  const sanitizedUser = sanitizeUserForResponse(newUser);
   res.status(200).send(sanitizedUser);
 });
 

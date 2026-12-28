@@ -48,7 +48,7 @@ test('register saves the user with a hashed password and logs them in', async (t
   const res = await api('POST /register', { body: newUser });
   assert.equal(res.status, 200);
   assert.equal(res.body.id, 5);
-  assert.equal(res.body.password, '***');
+  assert.equal(res.body.password, '****');
   assert.match(res.headers.get('authorization'), /^Bearer .+/);
   assert.ok(await bcrypt.compare('secret', getUser(5).password));
 });
