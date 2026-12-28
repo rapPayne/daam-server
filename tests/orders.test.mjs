@@ -48,6 +48,15 @@ test('order routes mask card numbers', async (t) => {
   assert.equal((await api('GET /orders/1', { as: 'me' })).body.creditCard.pan, masked);
 });
 
+test('GET /orders/:id shows the price paid, not the current menu price', async (t) => {
+  const api = await startApi(t, { skipAuth: true });
+  await api('PATCH /menuItems/1', { body: { price: 99 } });
+  const [item] = (await api('GET /orders/1')).body.items;
+  assert.equal(item.price, 10);
+  assert.equal(item.id, 7); // The order item's id, not the menu item's
+  assert.equal(item.category, 'entrees'); // Menu details are still added
+});
+
 test('POST /placeOrder saves the order with tax and without the CVV', async (t) => {
   const api = await startApi(t);
   const items = [{ id: 1, itemId: 1, name: 'Burger', price: 10, notes: 'Rare', firstName: 'Jo' }, { id: 2, itemId: 2, name: 'Pie', price: 5 }];

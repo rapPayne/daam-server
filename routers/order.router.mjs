@@ -83,7 +83,7 @@ const getOrderRoute = (req, res) => {
   }
   const menuItems = readDatabase().menuItems;
   order.items = order.items?.map(item => ({
-    ...item, ...menuItems.find(mi => mi.id === item.itemId), id: item.id  // id added at the end bc the menuitem clobbers it
+    ...menuItems.find(mi => mi.id === item.itemId), ...item  // The order's own values win, such as the price paid
   }));
   if (req.skipAuth || user?.adminUser || user?.isServer || order?.userId === +user?.id)
     res.send(sanitizeOrder(order));
