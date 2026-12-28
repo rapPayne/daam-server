@@ -1,6 +1,5 @@
 // Builds the app without starting it, so tests can import it without opening a port.
 import express from 'express';
-import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import { loggingMiddleware } from './middlewares/logging-middleware.mjs';
 import { authenticationMiddleware } from './middlewares/authentication-middleware.mjs';
@@ -32,7 +31,6 @@ export function createApp({ skipAuth = false, delay = 0 } = {}) {
     res.set({ 'Cache-Control': 'no-cache', Pragma: 'no-cache', Expires: '-1' }); // Always show current data
     next();
   });
-  app.use(cookieParser());
 
   app.use(authenticationMiddleware(skipAuth)); // Before the routers because it sets req.user
 
