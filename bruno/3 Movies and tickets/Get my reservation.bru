@@ -1,7 +1,7 @@
 meta {
   name: Get my reservation
   type: http
-  seq: 7
+  seq: 8
 }
 
 get {
@@ -14,5 +14,5 @@ assert {
   res.status: eq 200
   res.body.id: eq {{reservationId}}
   res.body.film.title: isString
-  res.body.seat.id: eq 1
+  res.body.seat.id: eq {{freeSeat}}
 }

@@ -1,7 +1,7 @@
 meta {
   name: Buy tickets
   type: http
-  seq: 6
+  seq: 7
 }
 
 post {
@@ -13,7 +13,7 @@ post {
 body:json {
   {
     "showing_id": {{showingId}},
-    "seats": [1, 2],
+    "seats": [{{freeSeat}}],
     "pan": "4111-1111-1111-1111",
     "expiry_month": 10,
     "expiry_year": 2040,
@@ -23,7 +23,7 @@ body:json {
 
 assert {
   res.status: eq 200
-  res.body.length: eq 2
+  res.body.length: eq 1
   res.body[0].payment_key: startsWith pk_
 }
 

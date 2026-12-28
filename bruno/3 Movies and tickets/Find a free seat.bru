@@ -1,0 +1,23 @@
+meta {
+  name: Find a free seat
+  type: http
+  seq: 6
+}
+
+get {
+  url: http://localhost:3008/showings/{{showingId}}/reservations
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  // "Buy tickets" uses the first seat that nobody has reserved
+  const takenSeats = res.body.map(reservation => reservation.seat_id);
+  let seat = 1;
+  while (takenSeats.includes(seat)) seat++;
+  bru.setVar("freeSeat", seat);
+}

@@ -67,6 +67,13 @@ const buyTicketsRoute = (req, res) => {
   console.log("Buying tickets", req.body);
 
   const db = readDatabase();
+  // If any seat is taken, buy none of them
+  const isTaken = db.reservations.some(r => r.showing_id === showing_id && req.body.seats?.includes(r.seat_id));
+  if (isTaken) {
+    res.status(400).send("Sorry, at least one of those seats is already taken");
+    return;
+  }
+
   // This is where you'd charge the card and get the payment key from Stripe
   const payment_key = `pk_${Math.random().toString().slice(2, 12)}` //Pretending to get this from Stripe
 

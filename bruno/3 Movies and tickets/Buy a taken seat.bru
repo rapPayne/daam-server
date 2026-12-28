@@ -1,0 +1,30 @@
+meta {
+  name: Buy a taken seat
+  type: http
+  seq: 9
+}
+
+post {
+  url: http://localhost:3008/buyTickets
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "showing_id": {{showingId}},
+    "seats": [{{freeSeat}}],
+    "pan": "4111-1111-1111-1111",
+    "expiry_month": 10,
+    "expiry_year": 2040,
+    "cvv": 123
+  }
+}
+
+assert {
+  res.status: eq 400
+}
+
+docs {
+  "Buy tickets" already bought this seat, so the server refuses to sell it again.
+}

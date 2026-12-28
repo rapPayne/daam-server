@@ -47,6 +47,13 @@ test('POST /buyTickets reserves each seat under one payment', async (t) => {
   assert.deepEqual(readDb().reservations.slice(-2), body);
 });
 
+test('POST /buyTickets buys nothing if any seat is already taken for that showing', async (t) => {
+  const api = await startApi(t);
+  assert.equal((await api('POST /buyTickets', { body: { showing_id: 1, seats: [2, 3] } })).status, 400); // 3 is taken
+  assert.equal(readDb().reservations.length, 3);
+  assert.equal((await api('POST /buyTickets', { body: { showing_id: 2, seats: [3] } })).status, 200); // Free at another showing
+});
+
 test('POST /buyTickets works logged out, and reserves nothing without seats', async (t) => {
   const api = await startApi(t);
   assert.equal((await api('POST /buyTickets', { body: { showing_id: 2, seats: [2] } })).body[0].user_id, undefined);
