@@ -16,6 +16,16 @@ test('login returns a token and hides the password and card number', async (t) =
   assert.equal(res.body.creditCard.pan, '**** **** **** 1234');
 });
 
+test('the token hides the password and card number', async (t) => {
+  const api = await startApi(t);
+  const login = await api('POST /login', { body: { username: 'me', password: 'pass' } });
+  const token = login.headers.get('authorization').split(' ')[1];
+  const user = JSON.parse(Buffer.from(token.split('.')[1], 'base64url')); // Readable without the secret
+  assert.equal(user.id, 1);
+  assert.equal(user.password, '****');
+  assert.equal(user.creditCard.pan, '**** **** **** 1234');
+});
+
 test('login rejects a bad username or password', async (t) => {
   const api = await startApi(t);
   assert.equal((await api('POST /login', { body: { username: 'nobody', password: 'pass' } })).status, 401);

@@ -151,6 +151,8 @@ PATCH changes only the fields you send. PUT replaces the whole record.
 }
 ```
 
+To pay with the user's saved card, send its masked number, such as `"**** **** **** 9010"`.
+
 Response:
 
 ```json

@@ -25,6 +25,8 @@ export const sanitizeUserForResponse = (user, passwordMask = '****') => {
 export const isMaskedPassword = (password) => password === '***' || password === '****'; // The two masks we send
 export const isMaskedPan = (pan) => String(pan).includes('*'); // A real card number never has an asterisk
 
+export const lastFour = (pan) => String(pan).slice(-4);
+
 // Swaps any masked values a client sent back for the real ones from the saved user
 export const restoreMaskedValues = (oldUser, sent) => {
   const restored = { ...sent };

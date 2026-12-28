@@ -66,6 +66,20 @@ test('POST /placeOrder saves the order with tax and without the CVV', async (t) 
   });
 });
 
+test('POST /placeOrder uses the saved card when sent its masked number', async (t) => {
+  const api = await startApi(t);
+  const res = await api('POST /placeOrder', { as: 'me', body: { pan: '**** **** **** 1234' } });
+  assert.equal(res.status, 200);
+  assert.deepEqual(readDb().orders.at(-1).creditCard, { pan: '4111-1111-1111-1234', expiryMonth: 1, expiryYear: 2040 });
+});
+
+test('POST /placeOrder refuses a masked number that is not the saved card', async (t) => {
+  const api = await startApi(t);
+  assert.equal((await api('POST /placeOrder', { as: 'me', body: { pan: '**** **** **** 9999' } })).status, 400);
+  assert.equal((await api('POST /placeOrder', { body: { pan: '**** **** **** 1234' } })).status, 400); // Logged out
+  assert.equal(readDb().orders.length, 3);
+});
+
 test('POST /placeOrder works logged out, with "cart" for "items", or with neither', async (t) => {
   const api = await startApi(t);
   await api('POST /placeOrder', { body: { cart: [{ id: 1, itemId: 2, price: 5 }] } });

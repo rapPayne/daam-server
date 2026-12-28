@@ -2,7 +2,7 @@
 // Reserving tickets is in reservations.router.mjs
 import express from 'express';
 import { readDatabase, saveDatabase } from '../repository.mjs';
-import { maskPan } from '../masking.mjs';
+import { maskPan, isMaskedPan, lastFour } from '../masking.mjs';
 
 const sanitizeOrder = (order) => ({
   ...order,
@@ -24,10 +24,20 @@ const placeOrderRoute = (req, res) => {
   const orderId = getNextOrderId(db.orders)
   //TODO: expiry must be in the future
   //TODO: pretend to validate the credit card (use Luhn's?)
+  let card = req.body;
+  // A masked card number means "use my saved card"
+  if (isMaskedPan(card.pan)) {
+    const savedCard = db.users.find(u => u.id === user?.id)?.creditCard;
+    if (lastFour(savedCard?.pan) !== lastFour(card.pan)) {
+      res.status(400).send("That's not your saved card. Please send the full card number.");
+      return;
+    }
+    card = savedCard;
+  }
   const creditCardWithoutCvv = {
-    pan: req.body.pan,
-    expiryMonth: req.body.expiryMonth,
-    expiryYear: req.body.expiryYear,
+    pan: card.pan,
+    expiryMonth: card.expiryMonth,
+    expiryYear: card.expiryYear,
   }
   const newOrder = {
     id: orderId,

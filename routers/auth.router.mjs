@@ -159,8 +159,9 @@ authRouter.patch("/account/:id", async (req, res) => {
   res.status(200).send(sanitizedUser);
 });
 
+// Anyone holding a token can read what's in it, so hide the password and card number
 function makeJwtToken(user) {
-  return jwt.sign({ ...user, password: "***" }, jwtSecret);
+  return jwt.sign(sanitizeUserForResponse(user), jwtSecret);
 }
 
 const getNextUserId = (users) =>
